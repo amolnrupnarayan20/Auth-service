@@ -1,5 +1,7 @@
 package com.security.api.configuration;
 
+import com.security.api.security.UserDetailServiceImpl;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -13,8 +15,11 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfiguration {
 
+    @Autowired
+    private UserDetailServiceImpl userDetailService;
+
     @Bean
-    PasswordEncoder passwordEncoder(){
+    public PasswordEncoder passwordEncoder(){
         return new BCryptPasswordEncoder();
     }
 
@@ -22,7 +27,8 @@ public class SecurityConfiguration {
     public AuthenticationProvider authenticationProvider(){
         DaoAuthenticationProvider authenticationProvider =new DaoAuthenticationProvider();
         authenticationProvider.setPasswordEncoder(passwordEncoder());
-        authenticationProvider.setPasswordEncoder();
+        authenticationProvider.setUserDetailsService(userDetailService);
+        return authenticationProvider;
     }
 
     @Bean
@@ -32,10 +38,8 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth->auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
-                        .anyRequest().authenticated()
-                )
-
-            //    httpSecurity.authenticationProvider(authenticationProvider())
+                        .anyRequest().authenticated())
+                .authenticationProvider(authenticationProvider())
                 .build();
 
     }
