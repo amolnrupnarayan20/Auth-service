@@ -2,6 +2,7 @@ package com.security.api.filter;
 import java.io.IOException;
 import java.util.Collections;
 
+import com.security.api.configuration.JWTUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -24,7 +25,7 @@ import jakarta.servlet.http.HttpServletResponse;
 public class JWTAuthFilter extends OncePerRequestFilter {
 
 	@Autowired
-	private JwtService jwtService;
+	private JWTUtil jwtService;
 	@Autowired
 	private UserDetailServiceImpl userDetailservice;
 
@@ -44,7 +45,7 @@ public class JWTAuthFilter extends OncePerRequestFilter {
 
 		if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 			UserDetails userDetails = userDetailservice.loadUserByUsername(username);
-			if (jwtService.isValid(token, userDetails)) {
+			if (jwtService.validateToken(token)) {
 				/*
 				 * UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new
 				 * UsernamePasswordAuthenticationToken( userDetails, null,
