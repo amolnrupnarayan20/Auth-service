@@ -24,12 +24,13 @@ public class JWTUtil {
     }
 
     // Generate token from username
-    public String generateToken(String username) {
+    public String generateToken(String username, String role) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + jwtExpiration);
 
         return Jwts.builder()
                 .setSubject(username)
+                .claim("role", role)
                 .setIssuedAt(now)
                 .setExpiration(expiryDate)
                 .signWith(getSigningKey(), SignatureAlgorithm.HS512)
@@ -65,6 +66,11 @@ public class JWTUtil {
     public <T> T extractClaim(String token, Function<Claims, T> resolver) {
         final Claims claims = getClaims(token);
         return resolver.apply(claims);
+    }
+
+    // Extract role from token
+    public String extractRole(String token) {
+        return extractClaim(token, claims -> claims.get("role", String.class));
     }
 
     // Internal: Get claims from token
