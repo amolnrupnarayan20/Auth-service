@@ -1,16 +1,31 @@
 package com.security.api.serviceImpl;
 
+import com.security.api.configuration.JWTUtil;
+import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
+import com.security.api.dtos.response.LoginResponse;
 import com.security.api.entity.Role;
 import com.security.api.entity.User;
 import com.security.api.repository.UserRepository;
+import com.security.api.security.UserDetailsImpl;
 import com.security.api.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.net.Authenticator;
+
 @Service
 public class UserServiceImpl implements UserService {
+    @Autowired
+    private JWTUtil jwtUtil;
+    @Autowired
+   private AuthenticationManager authenticationManager;
 
     @Autowired
     private UserRepository userRepository;
@@ -27,5 +42,26 @@ public class UserServiceImpl implements UserService {
         user.setPassword(passwordEncoder.encode(registerUserRequest.password()));
         user.setRole(Role.valueOf("USER"));
         return userRepository.save(user);
+    }
+
+    @Override
+    public LoginResponse loginUser(LoginUserRequest loginUserRequest) {
+        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(loginUserRequest.email(), loginUserRequest.password()));
+        UserDetailsImpl userDetails=null;
+        String token= null;
+        String role= null;
+        if(authentication.isAuthenticated()){
+            userDetails=(UserDetailsImpl) authentication.getPrincipal();
+            role = userDetails.getAuthorities()
+                    .stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .findFirst() // Get the first (and only) role
+                    .orElseThrow(() -> new RuntimeException("Role not found for the user"));
+           token = jwtUtil.generateToken(userDetails.getUsername(),role);
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        }
+        LoginResponse loginResponse = new LoginResponse(token,userDetails.getFirstName(),userDetails.getLastName(),userDetails.getEmail(),role);
+        return loginResponse;
     }
 }
