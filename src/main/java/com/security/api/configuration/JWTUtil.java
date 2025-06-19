@@ -1,5 +1,6 @@
 package com.security.api.configuration;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.function.Function;
 
@@ -15,12 +16,12 @@ import io.jsonwebtoken.security.Keys;
 @Component
 public class JWTUtil {
 
-    private String jwtSecret = "yash";
+    private String jwtSecret = "9a4f2c8d3b7a1e6f45c8a0b3f267d8b1";
 
     private long jwtExpiration =86400000;
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(jwtSecret.getBytes());
+        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
     // Generate token from username
@@ -33,7 +34,7 @@ public class JWTUtil {
                 .claim("role", role)
                 .setIssuedAt(now)
                 .setExpiration(expiryDate)
-                .signWith(getSigningKey(), SignatureAlgorithm.HS512)
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
 

@@ -2,6 +2,7 @@ package com.security.api.security;
 
 import com.security.api.entity.User;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
@@ -9,14 +10,23 @@ import java.util.List;
 
 public class UserDetailsImpl extends User implements UserDetails {
 
+    public UserDetailsImpl(User user) {
+        this.setId(user.getId());
+        this.setEmail(user.getEmail());
+        this.setPassword(user.getPassword());
+        this.setFirstName(user.getFirstName());
+        this.setLastName(user.getLastName());
+        this.setRole(user.getRole());
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+        return List.of(new SimpleGrantedAuthority(getRole().name()));
     }
 
     @Override
     public String getPassword() {
-        return "";
+        return super.getPassword();
     }
 
     @Override

@@ -11,6 +11,7 @@ import com.security.api.security.UserDetailsImpl;
 import com.security.api.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -50,8 +51,16 @@ public class UserServiceImpl implements UserService {
         UserDetailsImpl userDetails=null;
         String token= null;
         String role= null;
+        if (!authentication.isAuthenticated()) {
+            throw new BadCredentialsException("Invalid username or password");
+        }
         if(authentication.isAuthenticated()){
-            userDetails=(UserDetailsImpl) authentication.getPrincipal();
+            Object principal=(UserDetailsImpl) authentication.getPrincipal();
+            if (principal instanceof UserDetailsImpl) {
+                userDetails = (UserDetailsImpl) principal;
+            } else {
+                throw new RuntimeException("Unexpected principal type");
+            }
             role = userDetails.getAuthorities()
                     .stream()
                     .map(GrantedAuthority::getAuthority)

@@ -2,6 +2,7 @@ package com.security.api.controller;
 
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
+import com.security.api.dtos.response.LoginResponse;
 import com.security.api.entity.User;
 import com.security.api.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,9 +27,12 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginUserRequest registerUserRequest){
+    public ResponseEntity<?> login(@RequestBody LoginUserRequest loginUserRequest){
+        System.out.println("email" + loginUserRequest.email());
+        System.out.println("pass" + loginUserRequest.password());
 
-        return new ResponseEntity<>("", HttpStatus.CREATED);
+        LoginResponse loginResponse = userService.loginUser(loginUserRequest);
+        return new ResponseEntity<>(loginResponse, HttpStatus.OK);
     }
 
 }
