@@ -6,6 +6,7 @@ import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.response.LoginResponse;
 import com.security.api.entity.Role;
 import com.security.api.entity.User;
+import com.security.api.exception.DuplicateUserException;
 import com.security.api.repository.UserRepository;
 import com.security.api.security.UserDetailsImpl;
 import com.security.api.service.UserService;
@@ -20,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.net.Authenticator;
+import java.util.Optional;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -36,6 +38,13 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User registerUser(RegisterUserRequest registerUserRequest) {
+        //check whether user is already present or not
+        if(userRepository !=null) {
+            Optional<User> opt= userRepository.findByEmail(registerUserRequest.email());
+             if(opt.isPresent()) {
+                 throw new DuplicateUserException("User is already present with given mail id.");
+             }
+        }
         User user = new User();
         user.setFirstName(registerUserRequest.firstName());
         user.setLastName(registerUserRequest.lastName());
