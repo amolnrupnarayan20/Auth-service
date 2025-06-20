@@ -28,9 +28,6 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginUserRequest loginUserRequest){
-        System.out.println("email" + loginUserRequest.email());
-        System.out.println("pass" + loginUserRequest.password());
-
         LoginResponse loginResponse = userService.loginUser(loginUserRequest);
         return new ResponseEntity<>(loginResponse, HttpStatus.OK);
     }
