@@ -21,7 +21,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.net.Authenticator;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -50,13 +52,13 @@ public class UserServiceImpl implements UserService {
         user.setLastName(registerUserRequest.lastName());
         user.setEmail(registerUserRequest.email());
         user.setPassword(passwordEncoder.encode(registerUserRequest.password()));
-        user.setRole(Role.valueOf("USER"));
+        user.setRole(Role.valueOf(registerUserRequest.role()));
         return userRepository.save(user);
     }
 
     @Override
     public LoginResponse loginUser(LoginUserRequest loginUserRequest) {
-        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(loginUserRequest.email(), loginUserRequest.password()));
+        Authentication authentication  = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(loginUserRequest.email(), loginUserRequest.password()));
         UserDetailsImpl userDetails=null;
         String token= null;
         String role= null;
@@ -82,4 +84,38 @@ public class UserServiceImpl implements UserService {
         LoginResponse loginResponse = new LoginResponse(token,userDetails.getFirstName(),userDetails.getLastName(),userDetails.getEmail(),role);
         return loginResponse;
     }
+
+    @Override
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    @Override
+    public User getUserById(UUID id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
+    }
+
+    @Override
+    public User updateUser(UUID id, RegisterUserRequest request) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
+
+        user.setFirstName(request.firstName());
+        user.setLastName(request.lastName());
+        user.setEmail(request.email());
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setRole(Role.valueOf(request.role()));
+
+        return userRepository.save(user);
+    }
+
+    @Override
+    public void deleteUser(UUID id) {
+        if (!userRepository.existsById(id)) {
+            throw new RuntimeException("Cannot delete. User not found with ID: " + id);
+        }
+        userRepository.deleteById(id);
+    }
+
 }
