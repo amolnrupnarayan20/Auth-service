@@ -3,16 +3,14 @@ package com.security.api.controller;
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.response.LoginResponse;
+import com.security.api.entity.Role;
 import com.security.api.entity.User;
 import com.security.api.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -31,6 +29,11 @@ public class AuthController {
     public ResponseEntity<?> login(@Valid @RequestBody LoginUserRequest loginUserRequest){
         LoginResponse loginResponse = userService.loginUser(loginUserRequest);
         return new ResponseEntity<>(loginResponse, HttpStatus.OK);
+    }
+
+    @GetMapping("/roles")
+    public ResponseEntity<Role[]> getRoles(){
+        return ResponseEntity.ok(Role.values());
     }
 
 }
