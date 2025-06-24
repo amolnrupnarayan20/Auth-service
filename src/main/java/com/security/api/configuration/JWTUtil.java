@@ -6,6 +6,7 @@ import java.util.function.Function;
 
 import javax.crypto.SecretKey;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import io.jsonwebtoken.Claims;
@@ -16,9 +17,11 @@ import io.jsonwebtoken.security.Keys;
 @Component
 public class JWTUtil {
 
-    private String jwtSecret = "9a4f2c8d3b7a1e6f45c8a0b3f267d8b1";
+    @Value("${jwt.secret}")
+    private String jwtSecret;
 
-    private long jwtExpiration =86400000;
+    @Value("${jwt.expiration}")
+    private long jwtExpiration;
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
