@@ -9,6 +9,7 @@ import com.security.api.entity.User;
 import com.security.api.repository.UserRepository;
 import com.security.api.security.UserDetailsImpl;
 import com.security.api.service.UserService;
+import org.assertj.core.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +30,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,8 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -72,7 +73,6 @@ class UserServiceImplTest {
     @BeforeEach
     public void setUp(){
          user = new User();
-         UUID ba82ab95;
          user.setId(UUID.randomUUID());
          user.setRole(Role.USER);
          user.setFirstName("john");
@@ -124,4 +124,113 @@ class UserServiceImplTest {
 
 
     }
+
+    @Test
+    void getAllUsersTest(){
+        User user1 = new User("John", "Doe", "john@example.com", "pass", Role.USER);
+        User user2 = new User("Jane", "Smith", "jane@example.com", "pass", Role.USER);
+        List<User> mockUsers = List.of(user1, user2);
+        when(userRepository.findAll()).thenReturn(mockUsers);
+        List<User> databaseUser= userService.getAllUsers();
+        System.out.println(databaseUser);
+        assertNotNull(databaseUser);
+    }
+
+    @Test
+    void getUserByIdtest(){
+        User user1 = new User("John", "Doe", "john@example.com", "pass", Role.USER);
+        UUID userid = UUID.randomUUID();
+        user1.setId(userid);
+        when(userRepository.findById(userid)).thenReturn(Optional.of(user1));
+        User u=userService.getUserById(userid);
+        assertEquals(userid,u.getId());
+    }
+
+    @Test
+    void deleteUserTest_WhenUserExist(){
+        User user1 = new User("John", "Doe", "john@example.com", "pass", Role.USER);
+        UUID userid = UUID.randomUUID();
+        user1.setId(userid);
+        when(userRepository.existsById(userid)).thenReturn(true);
+        userService.deleteUser(userid);
+
+        verify(userRepository,times(1)).existsById(userid);
+        verify(userRepository,times(1)).deleteById(userid);
+
+    }
+
+    @Test
+    void deleteUserTest_WhenUserDoesNotExist(){
+        User user1 = new User("John", "Doe", "john@example.com", "pass", Role.USER);
+        UUID userid = UUID.randomUUID();
+        user1.setId(userid);
+        when(userRepository.existsById(userid)).thenReturn(false);
+
+       RuntimeException exception = assertThrows(RuntimeException.class,()-> userService.deleteUser(userid));
+
+       assertEquals("Cannot delete. User not found with ID: " + userid,exception.getMessage());
+
+        verify(userRepository, times(1)).existsById(userid);
+        verify(userRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void testUpdateUser_SuccessfulUpdate() {
+        UUID userId = UUID.randomUUID();
+
+        // Mock existing user
+        User existingUser = new User();
+        existingUser.setId(userId);
+        existingUser.setFirstName("Old");
+        existingUser.setLastName("Name");
+        existingUser.setEmail("old@example.com");
+        existingUser.setPassword("oldPassword");
+        existingUser.setRole(Role.USER);
+
+        RegisterUserRequest updatedRequest = new RegisterUserRequest("New", "User", "new@example.com", "newPassword", "USER");
+
+        // Mocking behavior
+        when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
+        when(passwordEncoder.encode(updatedRequest.password())).thenReturn("encodedNewPassword");
+
+        // This is the user you expect to be returned after saving
+        User updatedUser = new User();
+        updatedUser.setId(userId);
+        updatedUser.setFirstName("New");
+        updatedUser.setLastName("User");
+        updatedUser.setEmail("new@example.com");
+        updatedUser.setPassword("encodedNewPassword");
+        updatedUser.setRole(Role.USER);
+
+        when(userRepository.save(any(User.class))).thenReturn(updatedUser);
+
+        // Execute
+        User result = userService.updateUser(userId, updatedRequest);
+
+        // Assert
+        assertEquals("New", result.getFirstName());
+        assertEquals("User", result.getLastName());
+        assertEquals("new@example.com", result.getEmail());
+        assertEquals("encodedNewPassword", result.getPassword());
+        assertEquals(Role.USER, result.getRole());
+
+        verify(userRepository).findById(userId);
+        verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    void testUpdateUser_UserNotFound() {
+        UUID userId = UUID.randomUUID();
+        RegisterUserRequest request = new RegisterUserRequest("Test", "User", "test@example.com", "password", "USER");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> userService.updateUser(userId, request));
+        assertEquals("User not found with ID: " + userId, exception.getMessage());
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+
+
 }
