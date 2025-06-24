@@ -1,6 +1,9 @@
 package com.security.api.configuration;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.function.Function;
 
@@ -29,14 +32,17 @@ public class JWTUtil {
 
     // Generate token from username
     public String generateToken(String username, String role) {
-        Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + jwtExpiration);
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expiry = now.plus(Duration.ofMillis(jwtExpiration));
+
+        Date issuedAt = Date.from(now.atZone(ZoneId.systemDefault()).toInstant());
+        Date expiresAt = Date.from(expiry.atZone(ZoneId.systemDefault()).toInstant());
 
         return Jwts.builder()
                 .setSubject(username)
                 .claim("role", role)
-                .setIssuedAt(now)
-                .setExpiration(expiryDate)
+                .setIssuedAt(issuedAt)
+                .setExpiration(expiresAt)
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
                 .compact();
     }

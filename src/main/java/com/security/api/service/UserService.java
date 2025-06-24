@@ -2,6 +2,7 @@ package com.security.api.service;
 
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
+import com.security.api.dtos.request.UserRequest;
 import com.security.api.dtos.response.LoginResponse;
 import com.security.api.entity.User;
 
@@ -16,7 +17,7 @@ public interface UserService {
 
     List<User> getAllUsers();
     User getUserById(UUID id);
-    User updateUser(UUID id, RegisterUserRequest request);
+    User updateUser(UUID id, UserRequest request);
     void deleteUser(UUID id);
 
 }

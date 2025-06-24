@@ -1,6 +1,7 @@
 package com.security.api.controller;
 
 import com.security.api.dtos.request.RegisterUserRequest;
+import com.security.api.dtos.request.UserRequest;
 import com.security.api.entity.User;
 import com.security.api.service.UserService;
 import jakarta.validation.Valid;
@@ -20,7 +21,7 @@ public class UserController {
     private UserService userService;
 
     // Create new user
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('ADMIN')")
     @PostMapping("/save")
     public ResponseEntity<User> saveUser(@Valid @RequestBody RegisterUserRequest  saveUserRequest) {
         User user = userService.registerUser(saveUserRequest);
@@ -28,9 +29,9 @@ public class UserController {
     }
 
     // Update user
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('ADMIN')")
     @PutMapping("/update/{id}")
-    public ResponseEntity<User> updateUser(@PathVariable UUID id,@Valid @RequestBody RegisterUserRequest updateUserRequest) {
+    public ResponseEntity<User> updateUser(@PathVariable UUID id,@Valid @RequestBody UserRequest updateUserRequest) {
         User updatedUser = userService.updateUser(id, updateUserRequest);
         return ResponseEntity.ok(updatedUser);
     }
@@ -48,7 +49,7 @@ public class UserController {
     }
 
     // Delete user
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("delete/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable UUID id) {
         userService.deleteUser(id);

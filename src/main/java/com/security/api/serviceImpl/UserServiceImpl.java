@@ -3,6 +3,7 @@ package com.security.api.serviceImpl;
 import com.security.api.configuration.JWTUtil;
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
+import com.security.api.dtos.request.UserRequest;
 import com.security.api.dtos.response.LoginResponse;
 import com.security.api.entity.Role;
 import com.security.api.entity.User;
@@ -97,14 +98,14 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User updateUser(UUID id, RegisterUserRequest request) {
+    public User updateUser(UUID id, UserRequest request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
 
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
         user.setEmail(request.email());
-        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setPassword(request.password());
         user.setRole(Role.valueOf(request.role()));
 
         return userRepository.save(user);
