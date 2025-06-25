@@ -16,6 +16,8 @@ public interface UserService {
     LoginResponse loginUser(LoginUserRequest loginUserRequest);
 
     List<User> getAllUsers();
+    List<User> getAllUsers(UserRequest request);
+
     User getUserById(UUID id);
     User updateUser(UUID id, UserRequest request);
     void deleteUser(UUID id);

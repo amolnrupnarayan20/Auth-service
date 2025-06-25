@@ -119,4 +119,24 @@ public class UserServiceImpl implements UserService {
         userRepository.deleteById(id);
     }
 
+    @Override
+    public List<User> getAllUsers(UserRequest request) {
+        boolean noFilter =
+                (request.firstName() == null || request.firstName().isBlank()) &&
+                        (request.lastName() == null || request.lastName().isBlank()) &&
+                        (request.email() == null || request.email().isBlank());
+
+        if (noFilter) {
+            return userRepository.findAll();
+        }
+
+        return userRepository.searchUsers(
+                request.firstName(),
+                request.lastName(),
+                request.email()
+        );
+    }
+
+
+
 }

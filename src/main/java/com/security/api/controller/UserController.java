@@ -37,9 +37,10 @@ public class UserController {
     }
 
     // Read all users
-    @GetMapping("/get")
-    public ResponseEntity<List<User>> getAllUsers() {
-        return ResponseEntity.ok(userService.getAllUsers());
+    @PostMapping("/get")
+    public ResponseEntity<List<User>> getAllUsers(
+            @RequestBody UserRequest request) {
+        return ResponseEntity.ok(userService.getAllUsers(request));
     }
 
     // Read single user
