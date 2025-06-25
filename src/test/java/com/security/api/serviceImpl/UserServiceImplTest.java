@@ -3,9 +3,11 @@ package com.security.api.serviceImpl;
 import com.security.api.configuration.JWTUtil;
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
+import com.security.api.dtos.request.UserRequest;
 import com.security.api.dtos.response.LoginResponse;
 import com.security.api.entity.Role;
 import com.security.api.entity.User;
+import com.security.api.exception.DuplicateUserException;
 import com.security.api.repository.UserRepository;
 import com.security.api.security.UserDetailsImpl;
 import com.security.api.service.UserService;
@@ -21,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -187,7 +190,7 @@ class UserServiceImplTest {
         existingUser.setPassword("oldPassword");
         existingUser.setRole(Role.USER);
 
-        RegisterUserRequest updatedRequest = new RegisterUserRequest("New", "User", "new@example.com", "newPassword", "USER");
+        UserRequest updatedRequest = new UserRequest("New", "User", "new@example.com", "newPassword", "USER");
 
         // Mocking behavior
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
@@ -221,7 +224,7 @@ class UserServiceImplTest {
     @Test
     void testUpdateUser_UserNotFound() {
         UUID userId = UUID.randomUUID();
-        RegisterUserRequest request = new RegisterUserRequest("Test", "User", "test@example.com", "password", "USER");
+        UserRequest request = new UserRequest("Test", "User", "test@example.com", "password", "USER");
 
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
@@ -231,6 +234,36 @@ class UserServiceImplTest {
         verify(userRepository, never()).save(any(User.class));
     }
 
+    @Test
+    void deleteUser_shouldThrowRuntimeException_whenUserNotFound() {
+        UUID userId = UUID.randomUUID();
+        when(userRepository.existsById(userId)).thenReturn(false);
 
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            userService.deleteUser(userId);
+        });
+        assertEquals("Cannot delete. User not found with ID: " + userId, exception.getMessage());
+    }
+
+    @Test
+    void registerUser_shouldThrowDuplicateUserException_whenUserAlreadyExists() {
+        RegisterUserRequest request = new RegisterUserRequest("John", "Doe", "john@example.com", "password", "USER");
+        when(userRepository.findByEmail(request.email())).thenReturn(Optional.of(new User()));
+
+        assertThrows(DuplicateUserException.class, () -> {
+            userService.registerUser(request);
+        });
+    }
+
+    @Test
+    void loginUser_shouldThrowBadCredentialsException_whenAuthenticationFails() {
+        LoginUserRequest request = new LoginUserRequest("john@example.com", "wrongpassword");
+
+        when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("Invalid credentials"));
+
+        assertThrows(BadCredentialsException.class, () -> {
+            userService.loginUser(request);
+        });
+    }
 
 }
