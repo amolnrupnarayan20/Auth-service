@@ -27,8 +27,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(value = AuthController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -62,7 +63,7 @@ class AuthControllerTest {
                 .when(userService).registerUser(any(RegisterUserRequest.class));
         mockMvc.perform(post("http://localhost:8080/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(userDTO))).andExpect(status().isConflict())
-                .andExpect(MockMvcResultMatchers.jsonPath("$.message").value("User is already present with given mail id."));
+                .andExpect(jsonPath("$.message").value("User is already present with given mail id."));
 
     }
 
@@ -77,11 +78,11 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(loginDTO)))
                 .andExpect(status().isOk())
-                .andExpect(MockMvcResultMatchers.jsonPath("$.token").value("xbdhtffkbvhdfkskk"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.firstName").value("test"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.lastName").value("demo"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.email").value("test@gmail.com"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.role").value("USER"));
+                .andExpect(jsonPath("$.token").value("xbdhtffkbvhdfkskk"))
+                .andExpect(jsonPath("$.firstName").value("test"))
+                .andExpect(jsonPath("$.lastName").value("demo"))
+                .andExpect(jsonPath("$.email").value("test@gmail.com"))
+                .andExpect(jsonPath("$.role").value("USER"));
     }
 
     @Test
@@ -94,7 +95,15 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(loginDTO)))
                 .andExpect(status().isUnauthorized())
-                .andExpect(MockMvcResultMatchers.jsonPath("$.message").value("Invalid username or password"));
+                .andExpect(jsonPath("$.message").value("Invalid username or password"));
+    }
+    @Test
+    void HandleGetRoles() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/roles"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(Role.values().length));
     }
 
 }
