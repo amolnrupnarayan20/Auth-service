@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(value = AuthController.class)
+@WebMvcTest(value = AuthController.class) //Enable web layer for testing
 @AutoConfigureMockMvc(addFilters = false)
 class AuthControllerTest {
     @Autowired
