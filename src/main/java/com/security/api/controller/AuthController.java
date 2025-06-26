@@ -5,6 +5,7 @@ import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.response.LoginResponse;
 import com.security.api.entity.Role;
 import com.security.api.entity.User;
+import com.security.api.service.RoleService;
 import com.security.api.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,12 +13,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private RoleService roleService;
 
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterUserRequest registerUserRequest){
@@ -30,4 +36,11 @@ public class AuthController {
         LoginResponse loginResponse = userService.loginUser(loginUserRequest);
         return new ResponseEntity<>(loginResponse, HttpStatus.OK);
     }
+
+    // Read all Roles
+    @GetMapping("/getRoles")
+    public ResponseEntity<List<Role>> getAllRoles() {
+        return ResponseEntity.ok(roleService.getAllRole());
+    }
+
 }
