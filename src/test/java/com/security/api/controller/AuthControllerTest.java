@@ -57,7 +57,7 @@ class AuthControllerTest {
     }
 
     @Test
-    public void shouldGetValidationErrorWhileRegister() throws Exception {
+    public void shouldHandleDuplicateUserExceptionWhileRegister() throws Exception {
         RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234","USER");
         doThrow(new DuplicateUserException("User is already present with given mail id."))
                 .when(userService).registerUser(any(RegisterUserRequest.class));
@@ -65,6 +65,27 @@ class AuthControllerTest {
                         .content(objectMapper.writeValueAsString(userDTO))).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("User is already present with given mail id."));
 
+    }
+
+    @Test
+    void Handle_ValidationError_WhenRegisterUser() throws Exception {
+        String InvalidRequest = """
+        {
+            "firstName": "1John",
+            "lastName": "5Doe",
+            "email": "johexample.com",
+            "password": "password",
+            "role": "USER"
+        }
+        """;
+        mockMvc.perform(post("http://localhost:8080/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(InvalidRequest))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.firstName").value("Firstname should not start with digits"))
+                .andExpect(jsonPath("$.lastName").value("Lastname should not start with digits"))
+                .andExpect(jsonPath("$.email").value("Invalid email format"))
+                .andExpect(jsonPath("$.password").value("Password must include upper & lowercase letters, a digit, and a special character"));
     }
 
     @Test
