@@ -17,8 +17,12 @@ public class User {
     private String email;
     private String password;
 
-    @Enumerated(EnumType.STRING)
-    private Role role;
+    private String phoneNumber;
+    private String company;
+    private String address;
+    private String city;
+
+    private Long roleId;
 
     public UUID getId() {
         return id;
@@ -60,20 +64,49 @@ public class User {
         this.password = password;
     }
 
-    public Role getRole() {
-        return role;
+    public Long getRoleId() {
+        return roleId;
+    }
+    public void setRoleId(Long roleId) {
+        this.roleId = roleId;
     }
 
-    public void setRole(Role role) {
-        this.role = role;
+    public String getPhoneNumber() {
+        return phoneNumber;
+    }
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+    public String getCompany() {
+        return company;
+    }
+    public void setCompany(String company) {
+        this.company = company;
+    }
+    public String getAddress() {
+        return address;
+    }
+    public void setAddress(String address) {
+        this.address = address;
+    }
+    public String getCity() {
+        return city;
+    }
+    public void setCity(String city) {
+        this.city = city;
     }
 
-    public User(String firstName, String lastName, String email, String password, Role role) {
+    public User(UUID id, String firstName, String lastName, String email, String password, String phoneNumber, String company, String address, String city, Long roleId) {
+        this.id = id;
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
         this.password = password;
-        this.role = role;
+        this.phoneNumber = phoneNumber;
+        this.company = company;
+        this.address = address;
+        this.city = city;
+        this.roleId = roleId;
     }
 
     public User() {
@@ -87,7 +120,11 @@ public class User {
                 ", lastName='" + lastName + '\'' +
                 ", email='" + email + '\'' +
                 ", password='" + password + '\'' +
-                ", role=" + role +
+                ", phoneNumber='" + phoneNumber + '\'' +
+                ", company='" + company + '\'' +
+                ", address='" + address + '\'' +
+                ", city='" + city + '\'' +
+                ", roleId=" + roleId +
                 '}';
     }
 }

@@ -1,6 +1,8 @@
 package com.security.api.security;
 
 import com.security.api.entity.User;
+import com.security.api.repository.RoleRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -10,20 +12,26 @@ import java.util.List;
 
 public class UserDetailsImpl extends User implements UserDetails {
 
-    public UserDetailsImpl(User user) {
+    @Autowired
+    private RoleRepository roleRepository;
+
+    private String roleName = "USER";
+
+    public UserDetailsImpl(User user, String roleName) {
         this.setId(user.getId());
         this.setEmail(user.getEmail());
         this.setPassword(user.getPassword());
         this.setFirstName(user.getFirstName());
         this.setLastName(user.getLastName());
-        this.setRole(user.getRole());
+        this.setRoleId(user.getRoleId());
+        this.roleName = roleName;
     }
 
     public UserDetailsImpl(){}
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority(getRole().name()));
+        return List.of(new SimpleGrantedAuthority(roleName));
     }
 
     @Override

@@ -53,7 +53,12 @@ public class UserServiceImpl implements UserService {
         user.setLastName(registerUserRequest.lastName());
         user.setEmail(registerUserRequest.email());
         user.setPassword(passwordEncoder.encode(registerUserRequest.password()));
-        user.setRole(Role.valueOf(registerUserRequest.role()));
+        user.setRoleId(registerUserRequest.roleId());
+
+        user.setPhoneNumber(registerUserRequest.phoneNumber());
+        user.setCompany(registerUserRequest.company());
+        user.setAddress(registerUserRequest.address());
+        user.setCity(registerUserRequest.city());
         return userRepository.save(user);
     }
 
@@ -106,7 +111,12 @@ public class UserServiceImpl implements UserService {
         user.setLastName(request.lastName());
         user.setEmail(request.email());
         user.setPassword(request.password());
-        user.setRole(Role.valueOf(request.role()));
+        user.setRoleId(request.roleId());
+
+        user.setPhoneNumber(request.phoneNumber());
+        user.setCompany(request.company());
+        user.setAddress(request.address());
+        user.setCity(request.city());
 
         return userRepository.save(user);
     }

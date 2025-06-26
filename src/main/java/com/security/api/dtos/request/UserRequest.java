@@ -23,6 +23,11 @@ public record UserRequest(
 
         @NotBlank(message = "Password is required")
         String password,
-        String role
+        Long roleId,
+
+        String phoneNumber,
+        String company,
+        String address,
+        String city
 ) {
 }

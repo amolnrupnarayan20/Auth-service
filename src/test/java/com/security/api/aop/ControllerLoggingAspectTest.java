@@ -10,13 +10,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ControllerLoggingAspectTest {
 
-    private ControllerLoggingAspect aspect;
+    private UnifiedLoggingAspect aspect;
     private ProceedingJoinPoint joinPoint;
     private Signature signature;
 
     @BeforeEach
     void setup() {
-        aspect = new ControllerLoggingAspect();
+        aspect = new UnifiedLoggingAspect();
         joinPoint = mock(ProceedingJoinPoint.class);
         signature = mock(Signature.class);
     }

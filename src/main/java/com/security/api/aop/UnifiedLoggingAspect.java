@@ -12,14 +12,17 @@ import java.util.Arrays;
 
 @Aspect
 @Component
-public class ControllerLoggingAspect {
+public class UnifiedLoggingAspect {
 
-    private static final Logger logger = LoggerFactory.getLogger(ControllerLoggingAspect.class);
+    private static final Logger logger = LoggerFactory.getLogger(UnifiedLoggingAspect.class);
 
     @Pointcut("execution(* com.security.api.controller..*(..))")
     public void controllerLayer() {}
 
-    @Around("controllerLayer()")
+    @Pointcut("execution(* com.security.api.service..*(..))")
+    public void serviceLayer() {}
+
+    @Around("controllerLayer() || serviceLayer()")
     public Object logControllerMethods(ProceedingJoinPoint joinPoint) throws Throwable {
         String method = getMethodName(joinPoint);
         Object[] args = joinPoint.getArgs();
@@ -42,7 +45,8 @@ public class ControllerLoggingAspect {
     }
 
     private void logMethodSuccess(String method, Object result, long duration) {
-        logger.info("{} completed in {} ms with result: {}", method, duration, result);
+        Object sanitizedResult = sanitizeSensitiveData(result);
+        logger.info("{} completed in {} ms with result: {}", method, duration, sanitizedResult);
     }
 
     private void logMethodFailure(String method, Throwable ex, long duration) {
@@ -53,4 +57,13 @@ public class ControllerLoggingAspect {
         return joinPoint.getSignature().getDeclaringType().getSimpleName() +
                 "." + joinPoint.getSignature().getName() + "()";
     }
+
+    private Object sanitizeSensitiveData(Object result) {
+        if (result == null) return null;
+
+        String resultStr = result.toString();
+        resultStr = resultStr.replaceAll("(?i)(\"?password\"?\\s*[:=]\\s*)(\"[^\"']*\"|'[^\"']*'|[^,\\s]*)", "$1\"**\"");
+        return resultStr;
+    }
+
 }

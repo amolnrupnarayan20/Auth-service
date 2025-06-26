@@ -29,7 +29,12 @@ public record RegisterUserRequest(
                 message = "Password must include upper & lowercase letters, a digit, and a special character"
         )
         String password,
-        String role
+        Long roleId,
+
+        String phoneNumber,
+        String company,
+        String address,
+        String city
 ) {
 }
 

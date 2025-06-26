@@ -30,10 +30,4 @@ public class AuthController {
         LoginResponse loginResponse = userService.loginUser(loginUserRequest);
         return new ResponseEntity<>(loginResponse, HttpStatus.OK);
     }
-
-    @GetMapping("/roles")
-    public ResponseEntity<Role[]> getRoles(){
-        return ResponseEntity.ok(Role.values());
-    }
-
 }
