@@ -18,25 +18,44 @@ class UserRepositoryTest {
     @Autowired
     private UserRepository userRepository;
 
+    private User buildUser(
+                           String firstName,
+                           String lastName,
+                           String email,
+                           String rawPass,
+                           String phoneNumber,
+                           String company,
+                           String address,
+                           String city
+    ) {
+        User u = new User();
+        u.setFirstName(firstName);
+        u.setLastName(lastName);
+        u.setEmail(email);
+        // assume passwordEncoder.encode(rawPass) => "encoded:"+rawPass
+        u.setPassword("encoded:" + rawPass);
+        u.setPhoneNumber(phoneNumber);
+        u.setCompany(company);
+        u.setAddress(address);
+        u.setCity(city);
+        u.setRoleId(1L);
+        return u;
+    }
+
     @Test
     @Transactional
     void testFindByEmail_ReturnsUser() {
         // Arrange
-        User user = new User();
-     //   user.setId(UUID.randomUUID());
-        user.setFirstName("Alice");
-        user.setLastName("Wonderland");
-        user.setEmail("alice@example.com");
-        user.setPassword("secret");
-        user.setRole(Role.USER);
-        userRepository.save(user);
+        User user1 = buildUser("john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
+
+        userRepository.save(user1);
 
         // Act
-        Optional<User> result = userRepository.findByEmail("alice@example.com");
+        Optional<User> result = userRepository.findByEmail("johncena@gmail.com");
 
         // Assert
         assertTrue(result.isPresent());
-        assertEquals("Alice", result.get().getFirstName());
+        assertEquals("john", result.get().getFirstName());
     }
 
     @Test
