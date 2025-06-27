@@ -12,6 +12,7 @@ import com.security.api.repository.UserRepository;
 import com.security.api.security.UserDetailsImpl;
 import com.security.api.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -25,13 +26,14 @@ import java.net.Authenticator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class UserServiceImpl implements UserService {
     @Autowired
     private JWTUtil jwtUtil;
     @Autowired
-   private AuthenticationManager authenticationManager;
+    private AuthenticationManager authenticationManager;
 
     @Autowired
     private UserRepository userRepository;
@@ -39,14 +41,36 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private RoleServiceImpl roleService;
+
     @Override
     public User registerUser(RegisterUserRequest registerUserRequest) {
-        //check whether user is already present or not
-        if(userRepository !=null) {
-            Optional<User> opt= userRepository.findByEmail(registerUserRequest.email());
-             if(opt.isPresent()) {
-                 throw new DuplicateUserException("User is already present with given mail id.");
-             }
+        User user = null;
+        String currentRole = getCurrentRole();
+        String targetRole = roleService.getRoleById(registerUserRequest.roleId()).getName();
+        if ("SUPER_ADMIN".equals(currentRole)) {
+            user = registerByAuthority(registerUserRequest);
+        } else if ("ADMIN".equals(currentRole)) {
+            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+                throw new AccessDeniedException("ADMINs can only register USERs");
+            }
+            user = registerByAuthority(registerUserRequest);
+        } else {
+            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+                throw new AccessDeniedException("Unprivileged users can only add users");
+            }
+            user = registerByAuthority(registerUserRequest);
+        }
+        return user;
+    }
+
+    public User registerByAuthority(RegisterUserRequest registerUserRequest) {
+        if (userRepository != null) {
+            Optional<User> opt = userRepository.findByEmail(registerUserRequest.email());
+            if (opt.isPresent()) {
+                throw new DuplicateUserException("User is already present with given mail id.");
+            }
         }
         User user = new User();
         user.setFirstName(registerUserRequest.firstName());
@@ -59,20 +83,21 @@ public class UserServiceImpl implements UserService {
         user.setCompany(registerUserRequest.company());
         user.setAddress(registerUserRequest.address());
         user.setCity(registerUserRequest.city());
+
         return userRepository.save(user);
     }
 
     @Override
     public LoginResponse loginUser(LoginUserRequest loginUserRequest) {
-        Authentication authentication  = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(loginUserRequest.email(), loginUserRequest.password()));
-        UserDetailsImpl userDetails=null;
+        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(loginUserRequest.email(), loginUserRequest.password()));
+        UserDetailsImpl userDetails = null;
         String token= null;
         String role= null;
         if (!authentication.isAuthenticated()) {
             throw new BadCredentialsException("Invalid username or password");
         }
-        if(authentication.isAuthenticated()){
-            Object principal=(UserDetailsImpl) authentication.getPrincipal();
+        if (authentication.isAuthenticated()) {
+            Object principal = (UserDetailsImpl) authentication.getPrincipal();
             if (principal instanceof UserDetailsImpl) {
                 userDetails = (UserDetailsImpl) principal;
             } else {
@@ -83,11 +108,11 @@ public class UserServiceImpl implements UserService {
                     .map(GrantedAuthority::getAuthority)
                     .findFirst() // Get the first (and only) role
                     .orElseThrow(() -> new RuntimeException("Role not found for the user"));
-           token = jwtUtil.generateToken(userDetails.getUsername(),role);
+            token = jwtUtil.generateToken(userDetails.getUsername(), role);
             SecurityContextHolder.getContext().setAuthentication(authentication);
 
         }
-        LoginResponse loginResponse = new LoginResponse(token,userDetails.getFirstName(),userDetails.getLastName(),userDetails.getEmail(),role);
+        LoginResponse loginResponse = new LoginResponse(token, userDetails.getFirstName(), userDetails.getLastName(), userDetails.getEmail(), role);
         return loginResponse;
     }
 
@@ -97,13 +122,31 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User getUserById(UUID id) {
-        return userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
+    public User updateUser(UUID id, UserRequest request) {
+        User user = null;
+        String currentRole = getCurrentRole();
+        String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        String targetRole = getTargetRoleById(id);
+        if ("SUPER_ADMIN".equals(currentRole)) {
+            user = updateUserByAuthority(id, request);
+        } else if ("ADMIN".equals(currentRole)) {
+            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+                throw new AccessDeniedException("ADMINs can only register USERs");
+            }
+            user = updateUserByAuthority(id, request);
+        } else {
+            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+                throw new AccessDeniedException("Unprivileged users can only add users");
+            } else if (request.email().equals(currentUsername)) {
+                user = updateUserByAuthority(id, request);
+            } else {
+                throw new AccessDeniedException("You are not authorized");
+            }
+        }
+        return user;
     }
 
-    @Override
-    public User updateUser(UUID id, UserRequest request) {
+    public User updateUserByAuthority(UUID id, UserRequest request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
 
@@ -123,6 +166,21 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void deleteUser(UUID id) {
+        String currentRole = getCurrentRole();
+        String targetRole = getTargetRoleById(id);
+        if ("SUPER_ADMIN".equals(currentRole)) {
+            deleteUserByAuthority(id);
+        } else if ("ADMIN".equals(currentRole)) {
+            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+                throw new AccessDeniedException("Not authorized to delete");
+            }
+            deleteUserByAuthority(id);
+        } else {
+            throw new AccessDeniedException("Not authorized to delete");
+        }
+    }
+
+    public void deleteUserByAuthority(UUID id){
         if (!userRepository.existsById(id)) {
             throw new RuntimeException("Cannot delete. User not found with ID: " + id);
         }
@@ -131,6 +189,31 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public List<User> getAllUsers(UserRequest request) {
+        String currentRole = getCurrentRole();
+        String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        List<User> allUsers = getAllUsersAuthority(request);
+
+        List<User> filteredUsers;
+
+        if ("SUPER_ADMIN".equals(currentRole)) {
+            filteredUsers = allUsers;
+        } else if ("ADMIN".equals(currentRole)) {
+            filteredUsers = allUsers.stream()
+                    .filter(user -> {
+                        String targetRole = roleService.getRoleById(user.getRoleId()).getName();
+                        return !"ADMIN".equalsIgnoreCase(targetRole) && !"SUPER_ADMIN".equalsIgnoreCase(targetRole);
+                    })
+                    .collect(Collectors.toList());
+        } else {
+            filteredUsers = allUsers.stream()
+                    .filter(user -> user.getEmail().equalsIgnoreCase(currentUsername))
+                    .collect(Collectors.toList());
+        }
+
+        return filteredUsers;
+    }
+
+    public List<User> getAllUsersAuthority(UserRequest request) {
         boolean noFilter =
                 (request.firstName() == null || request.firstName().isBlank()) &&
                         (request.lastName() == null || request.lastName().isBlank()) &&
@@ -148,5 +231,26 @@ public class UserServiceImpl implements UserService {
     }
 
 
+    public static String getCurrentRole() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String currentRole = auth.getAuthorities().stream()
+                .findFirst()
+                .map(GrantedAuthority::getAuthority)
+                .orElse("NO_ROLE");
+        return currentRole;
+    }
+
+    public String getTargetRoleById(UUID id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
+        String targetRole = roleService.getRoleById(user.getRoleId()).getName();
+        return targetRole;
+    }
+
+    @Override
+    public User getUserById(UUID id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
+    }
 
 }

@@ -21,7 +21,6 @@ public class UserController {
     private UserService userService;
 
     // Create new user
-    @PreAuthorize("hasAuthority('ADMIN')")
     @PostMapping("/save")
     public ResponseEntity<User> saveUser(@Valid @RequestBody RegisterUserRequest  saveUserRequest) {
         User user = userService.registerUser(saveUserRequest);
@@ -29,7 +28,6 @@ public class UserController {
     }
 
     // Update user
-    @PreAuthorize("hasAuthority('ADMIN')")
     @PutMapping("/update/{id}")
     public ResponseEntity<User> updateUser(@PathVariable UUID id,@Valid @RequestBody UserRequest updateUserRequest) {
         User updatedUser = userService.updateUser(id, updateUserRequest);
@@ -50,7 +48,6 @@ public class UserController {
     }
 
     // Delete user
-    @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("delete/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable UUID id) {
         userService.deleteUser(id);
