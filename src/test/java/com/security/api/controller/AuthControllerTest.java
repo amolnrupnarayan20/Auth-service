@@ -9,6 +9,7 @@ import com.security.api.entity.Role;
 import com.security.api.entity.User;
 import com.security.api.exception.DuplicateUserException;
 import com.security.api.filter.JWTAuthFilter;
+import com.security.api.service.RoleService;
 import com.security.api.serviceImpl.UserServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,14 +19,15 @@ import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
-
 
 import java.net.URI;
+import java.util.List;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,46 +43,61 @@ class AuthControllerTest {
     @MockitoBean
     JWTUtil jwtUtil;
     @MockitoBean
+    RoleService roleService;
+    @MockitoBean
     JWTAuthFilter authFilter;
     @Autowired
     ObjectMapper objectMapper;
 
     @Test
     public void shouldUserRegistered() throws Exception {
-        User user = new User("sample", "test", "sample@yash.com", "Test@1234", Role.USER);
+        User user = new User(UUID.randomUUID(), "Alice",
+                "Johnson",
+                "alice.johnson@example.com",
+                "Secure@123",
+                "+91-9876543210",
+                "TechVerse Inc.",
+                "42 Galaxy Avenue",
+                "Pune",
+                2L
+        );
         given(userService.registerUser(any())).willReturn(user);
         mockMvc.perform(post(URI.create("http://localhost:8080/api/v1/auth/register"))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(user)))
-                .andExpect(status().isCreated());
+                .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(user))).andExpect(status().isCreated());
     }
 
     @Test
     public void shouldHandleDuplicateUserExceptionWhileRegister() throws Exception {
-        RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234","USER");
+        RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234",2L,"7875176765","Yash","Ameerpeth","Hyd");
+        //set up platform
         doThrow(new DuplicateUserException("User is already present with given mail id."))
                 .when(userService).registerUser(any(RegisterUserRequest.class));
-        mockMvc.perform(post("http://localhost:8080/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(userDTO))).andExpect(status().isConflict())
+        //sending fake request to check result
+        mockMvc.perform(post("http://localhost:8080/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(userDTO)))
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("User is already present with given mail id."));
-
     }
 
     @Test
     void Handle_ValidationError_WhenRegisterUser() throws Exception {
         String InvalidRequest = """
-        {
-            "firstName": "1John",
-            "lastName": "5Doe",
-            "email": "johexample.com",
-            "password": "password",
-            "role": "USER"
-        }
-        """;
+                {
+                  "firstName": "2Alice",
+                  "lastName": "6Walker",
+                  "email": "walkerexample.com",
+                  "password": "securepassword",
+                  "roleId": 2,
+                  "phoneNumber": "9876543210",
+                  "company": "CodeFusion Pvt Ltd",
+                  "address": "42 Galaxy Avenue",
+                  "city": "Pune"
+                }
+                """;
         mockMvc.perform(post("http://localhost:8080/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(InvalidRequest))
+                .contentType(MediaType.APPLICATION_JSON).content(InvalidRequest))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.firstName").value("Firstname should not start with digits"))
                 .andExpect(jsonPath("$.lastName").value("Lastname should not start with digits"))
@@ -90,14 +107,13 @@ class AuthControllerTest {
 
     @Test
     public void handleLoginSuccess() throws Exception {
-        LoginUserRequest loginDTO=new LoginUserRequest("test@yash.com","Tiger@123");
-        LoginResponse response=new LoginResponse("xbdhtffkbvhdfkskk","test","demo","test@gmail.com","USER");
+        LoginUserRequest loginDTO = new LoginUserRequest("test@yash.com", "Tiger@123");
+        LoginResponse response = new LoginResponse("xbdhtffkbvhdfkskk", "test", "demo", "test@gmail.com", "USER");
 
         given(userService.loginUser(any())).willReturn(response);
 
         mockMvc.perform(post("http://localhost:8080/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(loginDTO)))
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(loginDTO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("xbdhtffkbvhdfkskk"))
                 .andExpect(jsonPath("$.firstName").value("test"))
@@ -109,22 +125,29 @@ class AuthControllerTest {
     @Test
     public void handleLoginFailure_BadCredentials() throws Exception {
         LoginUserRequest loginDTO = new LoginUserRequest("gb@yash.com", "Root@8766");
-        given(userService.loginUser(any(LoginUserRequest.class)))
-                .willThrow(new BadCredentialsException("Invalid username or password"));
+        given(userService.loginUser(any(LoginUserRequest.class))).willThrow(new BadCredentialsException("Invalid username or password"));
 
-        mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(loginDTO)))
+        mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(loginDTO)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Invalid username or password"));
     }
+
     @Test
-    void HandleGetRoles() throws Exception {
-        mockMvc.perform(get("/api/v1/auth/roles"))
+    public void handleGetAllRolesReturnSuccess() throws Exception {
+        List<Role> rolesList = List.of(
+                new Role(1L, "ADMIN", "admin can add"),
+                new Role(2L, "USER", "user cannot add")
+        );
+
+        when(roleService.getAllRole()).thenReturn(rolesList);
+
+        mockMvc.perform(get("/api/v1/auth/getRoles"))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$.length()").value(Role.values().length));
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].name").value("ADMIN"))
+                .andExpect(jsonPath("$[1].name").value("USER"));
     }
+
 
 }

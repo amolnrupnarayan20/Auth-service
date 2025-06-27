@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.security.api.configuration.JWTUtil;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
-import com.security.api.entity.Role;
 import com.security.api.entity.User;
 import com.security.api.filter.JWTAuthFilter;
 import com.security.api.serviceImpl.UserServiceImpl;
@@ -43,6 +42,7 @@ class UserControllerTest {
     @Autowired
     ObjectMapper objectMapper;
     String adminToken;
+
     @BeforeEach
     void setUp() {
         //  this is dummy token to check JWT utility for testing
@@ -51,27 +51,53 @@ class UserControllerTest {
 
     @Test
     void Handle_saveUser() throws Exception {
-        RegisterUserRequest request = new RegisterUserRequest("John", "Doe", "john@example.com", "John@8766","ADMIN");
-        User mockUser = new User("john","conway","john@yash.com","John@8766",Role.ADMIN);
+        RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234", 2L, "7875176765", "TechVerse Inc.", "Ameerpeth", "Hyd");
+        User mockUser = new User(UUID.randomUUID(), "Test",
+                "demo",
+                "test@yash.com",
+                "Test@1234",
+                "7875176765",
+                "TechVerse Inc.",
+                "Ameerpeth",
+                "Hyd",
+                2L
+        );
 
         when(userService.registerUser(any())).thenReturn(mockUser);
 
         mockMvc.perform(post("/api/v1/user/save")
                         .header("Authorization", adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+                        .content(objectMapper.writeValueAsString(userDTO)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.email").value("john@yash.com"));
+                .andExpect(jsonPath("$.email").value("test@yash.com"));
     }
 
     @Test
     void Handle_getAllUsers() throws Exception {
         List<User> users = List.of(
-                new User("john", "conway", "john@yash.com", "John@8766", Role.ADMIN),
-                new User("sam", "conway", "sam@yash.com", "sam@8766", Role.USER)
-        );
+                new User(UUID.randomUUID(), "Alice",
+                        "Johnson",
+                        "alice.johnson@example.com",
+                        "Secure@123",
+                        "9876543210",
+                        "TechVerse Inc.",
+                        "42 Galaxy Avenue",
+                        "Pune",
+                        2L
+                ),
+                new User(UUID.randomUUID(), "Johny",
+                        "Johneee",
+                        "Johneee@example.com",
+                        "Test@123",
+                        "9876543220",
+                        "TechVerse Inc.",
+                        "42 Galaxy Avenue",
+                        "Pune",
+                        2L
+                ));
 
-        UserRequest request = new UserRequest("", "", "", "", "");
+        UserRequest request = new UserRequest("", "", "", "", null, "", "", "", "");
 
         when(userService.getAllUsers(any(UserRequest.class))).thenReturn(users);
 
@@ -86,29 +112,49 @@ class UserControllerTest {
     @Test
     void Handle_updateUser() throws Exception {
         UUID userId = UUID.randomUUID();
-        RegisterUserRequest updateReq = new RegisterUserRequest("Jane", "Smith", "jane@example.com", "Secure@pass123","ADMIN");
-        User updatedUser = new User("sam","jiva","sam@yash.com","Secure@pass123",Role.ADMIN);
-        updatedUser.setId(userId);
-        when(userService.updateUser(eq(userId), any())).thenReturn(updatedUser);
+        RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234", 2L, "7875176765", "TechVerse Inc.", "Ameerpeth", "Hyd");
+        User updateUserRequest = new User(userId, "Alice",
+                "Johnson",
+                "test@yash.com",
+                "Secure@123",
+                "+91-9876543210",
+                "TechVerse Inc.",
+                "42 Galaxy Avenue",
+                "Pune",
+                2L
+        );
+        updateUserRequest.setId(userId);
+        when(userService.updateUser(eq(userId), any())).thenReturn(updateUserRequest);
 
         mockMvc.perform(put("/api/v1/user/update/{id}", userId)
                         .header("Authorization", adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateReq)))
+                        .content(objectMapper.writeValueAsString(updateUserRequest)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("sam@yash.com"));
+                .andExpect(jsonPath("$.email").value("test@yash.com"));
     }
 
     @Test
     public void Handle_GetById() throws Exception {
-        User demoUser=new User("sammy","wall","sammy@yash.com","sammy@3434",Role.USER);
-        UUID userId=UUID.randomUUID();
+        User demoUser = new User(UUID.randomUUID(), "Alice",
+                "Johnson",
+                "alice.johnson@example.com",
+                "Secure@123",
+                "+91-9876543210",
+                "TechVerse Inc.",
+                "42 Galaxy Avenue",
+                "Pune",
+                2L
+        );
+        UUID userId = UUID.randomUUID();
         demoUser.setId(userId);
         when(userService.getUserById(userId)).thenReturn(demoUser);
-        mockMvc.perform(get("/api/v1/user/get/{id}",userId)).andExpect(status().isOk())
+        mockMvc.perform(get("/api/v1/user/get/{id}", userId)
+                        .header("Authorization", adminToken))
+                .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.email").value("sammy@yash.com"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.firstName").value("sammy"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.email").value("alice.johnson@example.com"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.firstName").value("Alice"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.id").value(userId.toString()));
     }
 
@@ -125,11 +171,37 @@ class UserControllerTest {
 
     @Test
     void GetAllByFirstNameFilter() throws Exception {
-        UserRequest request = new UserRequest("Ra", "", null,null,null);
-        List<User> matchingUsers = List.of(
-                new User("Raj", "Verma", "raj.verma@example.com","Raj@777",Role.USER),
-                new User("Rajesh", "Kumar", "rajesh.k@example.com","CGF@787",Role.USER)
+        UserRequest request = new UserRequest(
+                "A",
+                "",
+                "",
+                "",
+                null,
+                "",
+                "",
+                "",
+                ""
         );
+        List<User> matchingUsers = List.of(
+                new User(UUID.randomUUID(), "Alice",
+                        "Johnson",
+                        "alice.johnson@example.com",
+                        "Secure@123",
+                        "+91-9876543210",
+                        "TechVerse Inc.",
+                        "42 Galaxy Avenue",
+                        "Pune",
+                        2L),
+                new User(UUID.randomUUID(), "Alliya",
+                        "Janifier",
+                        "Jully@example.com",
+                        "Seceeru@123",
+                        "+91-9876543210",
+                        "TechVerse Inc.",
+                        "42 Galaxy Avenue",
+                        "Pune",
+                        2L
+                ));
 
         when(userService.getAllUsers(any(UserRequest.class))).thenReturn(matchingUsers);
 
@@ -138,15 +210,43 @@ class UserControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].firstName").value("Raj"))
-                .andExpect(jsonPath("$[1].firstName").value("Rajesh"));
+                .andExpect(jsonPath("$[0].firstName").value("Alice"))
+                .andExpect(jsonPath("$[1].firstName").value("Alliya"));
     }
+
 
     @Test
     void GetAllByEmailFilter() throws Exception {
-        UserRequest request = new UserRequest(null, null, "alice@example.com",null,null);
+        UserRequest request = new UserRequest(
+                "A",
+                "",
+                "alice",
+                "",
+                null,
+                "",
+                "",
+                "",
+                ""
+        );
         List<User> filteredUsers = List.of(
-                new User("Alice", "Williams", "alice@example.com",null,null));
+                new User(UUID.randomUUID(), "Alice",
+                        "Johnson",
+                        "alice.johnson@example.com",
+                        "Secure@123",
+                        "+91-9876543210",
+                        "TechVerse Inc.",
+                        "42 Galaxy Avenue",
+                        "Pune",
+                        2L),
+                new User(UUID.randomUUID(), "Alice",
+                        "Johnson",
+                        "alice.Sammy@example.com",
+                        "Secure@123",
+                        "+91-9876543210",
+                        "TechVerse Inc.",
+                        "42 Galaxy Avenue",
+                        "Pune",
+                        2L));
 
         when(userService.getAllUsers(any(UserRequest.class))).thenReturn(filteredUsers);
 
@@ -154,19 +254,35 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].email").value("alice@example.com"));
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].email").value("alice.johnson@example.com"))
+                .andExpect(jsonPath("$[1].email").value("alice.Sammy@example.com"));
     }
 
     @Test
     void GetAllwithNoFilter() throws Exception {
-        UserRequest emptyRequest = new UserRequest("", "", " ",null,null);
-        List<User> mockUsers = List.of(
-                new User("Alice", "Smith", "alice@example.com","Pass@2222",Role.USER),
-                new User("Bob", "Jones", "bob@example.com","Uat@8877",Role.USER)
-        );
+        UserRequest emptyRequest = new UserRequest("", "", "", "", null, "", "", "", "");
+        List<User> filteredUsers = List.of(
+                new User(UUID.randomUUID(), "Alice",
+                        "Johnson",
+                        "alice.johnson@example.com",
+                        "Secure@123",
+                        "+91-9876543210",
+                        "TechVerse Inc.",
+                        "42 Galaxy Avenue",
+                        "Pune",
+                        2L),
+                new User(UUID.randomUUID(), "Alice",
+                        "Johnson",
+                        "alice.Sammy@example.com",
+                        "Secure@123",
+                        "+91-9876543210",
+                        "TechVerse Inc.",
+                        "42 Galaxy Avenue",
+                        "Pune",
+                        2L));
 
-        when(userService.getAllUsers(any(UserRequest.class))).thenReturn(mockUsers);
+        when(userService.getAllUsers(any(UserRequest.class))).thenReturn(filteredUsers);
 
         mockMvc.perform(post("/api/v1/user/get")
                         .contentType(MediaType.APPLICATION_JSON)
