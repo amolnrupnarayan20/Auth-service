@@ -14,9 +14,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     @Query("""
     SELECT u FROM User u
-    WHERE (:firstName IS NULL OR LOWER(u.firstName) LIKE LOWER(CONCAT('%', :firstName, '%')))
-      AND (:lastName IS NULL OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', :lastName, '%')))
-      AND (:email IS NULL OR LOWER(u.email) LIKE LOWER(CONCAT('%', :email, '%')))
+    WHERE (:firstName IS NULL OR LOWER(u.firstName) LIKE LOWER(CONCAT(:firstName, '%')))
+      AND (:lastName IS NULL OR LOWER(u.lastName) LIKE LOWER(CONCAT(:lastName, '%')))
+      AND (:email IS NULL OR LOWER(u.email) LIKE LOWER(CONCAT(:email, '%')))
 """)
     List<User> searchUsers(
             @Param("firstName") String firstName,
