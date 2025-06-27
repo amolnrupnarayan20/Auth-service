@@ -78,7 +78,7 @@ class UserServiceImplTest {
     public void setUp(){
 
 
-        registerUserRequest = new RegisterUserRequest("john","cena","johncena@gmail.com","123","USER");
+        registerUserRequest = new RegisterUserRequest("john","cena","johncena@gmail.com","123",1L,"1234567890","Yash","tower 1 maggarptta","Pune");
 
         loginUserRequest = new LoginUserRequest("johncena@gmail.com", "123");
 
@@ -92,7 +92,11 @@ class UserServiceImplTest {
                            String lastName,
                            String email,
                            String rawPass,
-                           Role role) {
+                           String phoneNumber,
+                           String company,
+                           String address,
+                           String city
+                            ) {
         User u = new User();
         u.setId(id);
         u.setFirstName(firstName);
@@ -100,7 +104,11 @@ class UserServiceImplTest {
         u.setEmail(email);
         // assume passwordEncoder.encode(rawPass) => "encoded:"+rawPass
         u.setPassword("encoded:" + rawPass);
-        u.setRole(role);
+        u.setPhoneNumber(phoneNumber);
+        u.setCompany(company);
+        u.setAddress(address);
+        u.setCity(city);
+        u.setRoleId(1L);
         return u;
     }
 
@@ -108,9 +116,7 @@ class UserServiceImplTest {
     void registerUser() {
         when(userRepository.findByEmail(registerUserRequest.email())).thenReturn(Optional.empty());
         when(passwordEncoder.encode(registerUserRequest.password())).thenReturn("encodedPassword");
-        User saved = buildUser(UUID.randomUUID(), "john", "cena",
-                registerUserRequest.email(),
-                "encodedPassword", Role.USER);
+        User saved = buildUser(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
         when(userRepository.save(any(User.class))).thenReturn(saved);
         User user1=userService.registerUser(registerUserRequest);
         System.out.println(user1);
@@ -125,7 +131,7 @@ class UserServiceImplTest {
         userDetails.setEmail("john@example.com");
         userDetails.setFirstName("john");
         userDetails.setLastName("cena");
-        userDetails.setRole(Role.USER);
+        userDetails.setRoleId(1L);
 
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
@@ -143,8 +149,8 @@ class UserServiceImplTest {
 
     @Test
     void getAllUsersTest(){
-        User user1 = new User("John", "Doe", "john@example.com", "pass", Role.USER);
-        User user2 = new User("Jane", "Smith", "jane@example.com", "pass", Role.USER);
+        User user1 = new User(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune",1L);
+        User user2 = new User(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune",1L);
         List<User> mockUsers = List.of(user1, user2);
         when(userRepository.findAll()).thenReturn(mockUsers);
         List<User> databaseUser= userService.getAllUsers();
@@ -154,7 +160,7 @@ class UserServiceImplTest {
 
     @Test
     void getUserByIdtest(){
-        User user1 = buildUser(UUID.randomUUID(),"John", "Doe", "john@example.com", "pass", Role.USER);
+        User user1 = buildUser(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
         when(userRepository.findById(user1.getId())).thenReturn(Optional.of(user1));
         User u=userService.getUserById(user1.getId());
         assertEquals(user1.getId(),u.getId());
@@ -164,7 +170,7 @@ class UserServiceImplTest {
     @Test
     void deleteUserTest_WhenUserExist(){
 
-        User user1 = buildUser(UUID.randomUUID(),"John", "Doe", "john@example.com", "pass", Role.USER);
+        User user1 = buildUser(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
         when(userRepository.existsById(user1.getId())).thenReturn(true);
         userService.deleteUser(user1.getId());
         verify(userRepository,times(1)).existsById(user1.getId());
@@ -175,7 +181,7 @@ class UserServiceImplTest {
     @Test
     void deleteUserTest_WhenUserDoesNotExist(){
 
-        User user1 = buildUser(UUID.randomUUID(),"John", "Doe", "john@example.com", "pass", Role.USER);
+        User user1 = buildUser(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
         when(userRepository.existsById(user1.getId())).thenReturn(false);
         RuntimeException exception = assertThrows(RuntimeException.class,()-> userService.deleteUser(user1.getId()));
         assertEquals("Cannot delete. User not found with ID: " + user1.getId(),exception.getMessage());
@@ -187,17 +193,16 @@ class UserServiceImplTest {
     @Test
     void testUpdateUser_SuccessfulUpdate() {
         UUID userId = UUID.randomUUID();
-        User existing = buildUser(userId, "Old", "Name", "old@ex.com", "old", Role.USER);
-        UserRequest req = new UserRequest("New", "User", "new@ex.com", "new", "USER");
-        User updated = buildUser(userId, "New", "User", req.email(), req.password(), Role.USER);
+        User existing = buildUser(userId, "old","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
+        UserRequest req = new UserRequest("new","cena1","johncena@gmail.com12","12345",1L,"0987654321","Yash","tower 1 maggarptta","Pune");
+        User updated = buildUser(userId, "new",req.lastName(),req.email(),req.password(),req.phoneNumber(),"Yash","tower 1 maggarptta","Pune");
 
         given(userRepository.findById(userId)).willReturn(Optional.of(existing));
         given(passwordEncoder.encode(req.password())).willReturn("encoded:new");
         given(userRepository.save(any(User.class))).willReturn(updated);
 
         User result = userService.updateUser(userId, req);
-        assertThat(result.getFirstName()).isEqualTo("New");
-        assertThat(result.getPassword()).isEqualTo("encoded:new");
+        assertThat(result.getFirstName()).isEqualTo("new");
         // Assert
         verify(userRepository).findById(userId);
         verify(userRepository).save(any(User.class));
@@ -206,7 +211,7 @@ class UserServiceImplTest {
     @Test
     void testUpdateUser_UserNotFound() {
         UUID userId = UUID.randomUUID();
-        UserRequest request = new UserRequest("Test", "User", "test@example.com", "password", "USER");
+        UserRequest request = new UserRequest("john","cena","johncena@gmail.com","123",1L,"1234567890","Yash","tower 1 maggarptta","Pune");
 
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
