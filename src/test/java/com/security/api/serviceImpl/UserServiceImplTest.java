@@ -73,6 +73,8 @@ class UserServiceImplTest {
     @Mock
     private Authentication authentication;
 
+    private List<User> mockUsers;
+
 
     @BeforeEach
     public void setUp(){
@@ -85,6 +87,7 @@ class UserServiceImplTest {
         SecurityContext securityContext = Mockito.mock(SecurityContext.class);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         SecurityContextHolder.setContext(securityContext);
+        mockUsers = List.of(new User(), new User());
     }
 
     private User buildUser(UUID id,
@@ -242,10 +245,38 @@ class UserServiceImplTest {
 
     @Test
     void loginUser_shouldThrowBadCredentialsException_whenAuthenticationFails() {
-        when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("Invalid credentials"));
-        assertThrows(BadCredentialsException.class, () -> {
-            userService.loginUser(loginUserRequest);
-        });
+        when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("Invalid username or password"));
+        BadCredentialsException ex = assertThrows(BadCredentialsException.class,
+                () -> userService.loginUser(loginUserRequest));
+
+        assertEquals("Invalid username or password", ex.getMessage());
+    }
+
+
+    @Test
+    void getAllUsers_noFilter_shouldReturnAllUsers() {
+        UserRequest request = new UserRequest(null, "", "  ","123",1L,"1234567890","Yash","tower 1 maggarptta","Pune");
+
+        when(userRepository.findAll()).thenReturn(mockUsers);
+
+        List<User> result = userService.getAllUsers(request);
+
+        verify(userRepository).findAll();
+        verify(userRepository, never()).searchUsers(any(), any(), any());
+        assertEquals(2, result.size());
+    }
+
+    @Test
+    void getAllUsers_withFilter_shouldSearchUsers() {
+        UserRequest request = new UserRequest("John", null, null,"123",1L,"1234567890","Yash","tower 1 maggarptta","Pune");
+
+        when(userRepository.searchUsers("John", null, null)).thenReturn(mockUsers);
+
+        List<User> result = userService.getAllUsers(request);
+
+        verify(userRepository).searchUsers("John", null, null);
+        verify(userRepository, never()).findAll();
+        assertEquals(2, result.size());
     }
 
 }
