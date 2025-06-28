@@ -19,7 +19,7 @@ public class RoleController {
     private RoleService roleService;
 
     // Create new Role
-    @PreAuthorize("hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN')")
     @PostMapping("/save")
     public ResponseEntity<Role> saveRole(@Valid @RequestBody RoleRequest  request) {
         Role role = roleService.createRole(request);
@@ -27,7 +27,7 @@ public class RoleController {
     }
 
     // Update Role
-    @PreAuthorize("hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN')")
     @PutMapping("/update/{id}")
     public ResponseEntity<Role> updateRole(@PathVariable long id,@Valid @RequestBody RoleRequest request) {
         Role role = roleService.updateRole(id, request);
@@ -47,7 +47,7 @@ public class RoleController {
     }
 
     // Delete Role
-    @PreAuthorize("hasAuthority('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN')")
     @DeleteMapping("delete/{id}")
     public ResponseEntity<Void> deleteRole(@PathVariable long id) {
         roleService.deleteRole(id);

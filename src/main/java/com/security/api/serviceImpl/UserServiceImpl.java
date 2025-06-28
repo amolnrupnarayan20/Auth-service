@@ -53,12 +53,12 @@ public class UserServiceImpl implements UserService {
             user = registerByAuthority(registerUserRequest);
         } else if ("ADMIN".equals(currentRole)) {
             if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
-                throw new AccessDeniedException("ADMINs can only register USERs");
+                throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             user = registerByAuthority(registerUserRequest);
         } else {
             if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
-                throw new AccessDeniedException("Unprivileged users can only add users");
+                throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             user = registerByAuthority(registerUserRequest);
         }
@@ -131,16 +131,16 @@ public class UserServiceImpl implements UserService {
             user = updateUserByAuthority(id, request);
         } else if ("ADMIN".equals(currentRole)) {
             if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
-                throw new AccessDeniedException("ADMINs can only register USERs");
+                throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             user = updateUserByAuthority(id, request);
         } else {
             if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
-                throw new AccessDeniedException("Unprivileged users can only add users");
+                throw new AccessDeniedException("You are not authorized to access this resource.");
             } else if (request.email().equals(currentUsername)) {
                 user = updateUserByAuthority(id, request);
             } else {
-                throw new AccessDeniedException("You are not authorized");
+                throw new AccessDeniedException("You are not authorized to access this resource.");
             }
         }
         return user;
@@ -172,11 +172,11 @@ public class UserServiceImpl implements UserService {
             deleteUserByAuthority(id);
         } else if ("ADMIN".equals(currentRole)) {
             if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
-                throw new AccessDeniedException("Not authorized to delete");
+                throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             deleteUserByAuthority(id);
         } else {
-            throw new AccessDeniedException("Not authorized to delete");
+            throw new AccessDeniedException("You are not authorized to access this resource.");
         }
     }
 
@@ -192,9 +192,7 @@ public class UserServiceImpl implements UserService {
         String currentRole = getCurrentRole();
         String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
         List<User> allUsers = getAllUsersAuthority(request);
-
         List<User> filteredUsers;
-
         if ("SUPER_ADMIN".equals(currentRole)) {
             filteredUsers = allUsers;
         } else if ("ADMIN".equals(currentRole)) {
