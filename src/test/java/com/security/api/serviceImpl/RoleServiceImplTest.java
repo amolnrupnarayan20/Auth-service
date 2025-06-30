@@ -38,7 +38,7 @@ class RoleServiceImplTest {
 
     @Test
     void createRole_success() {
-        RoleRequest request = new RoleRequest("ADMIN", "Administrator role");
+
 
         when(roleRepository.findByName("ADMIN")).thenReturn(Optional.empty());
         when(roleRepository.save(any(Role.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -51,7 +51,6 @@ class RoleServiceImplTest {
 
     @Test
     void createRole_duplicateRole_throwsException() {
-        RoleRequest request = new RoleRequest("ADMIN", "Admin role");
         Role existing = new Role();
         existing.setName("ADMIN");
 
@@ -98,8 +97,6 @@ class RoleServiceImplTest {
         role.setId(1L);
         role.setName("USER");
 
-        RoleRequest request = new RoleRequest("MODERATOR", "Moderator role");
-
         when(roleRepository.findById(1L)).thenReturn(Optional.of(role));
         when(roleRepository.save(any(Role.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -111,8 +108,6 @@ class RoleServiceImplTest {
 
     @Test
     void updateRole_notFound_throwsException() {
-        RoleRequest request = new RoleRequest("MOD", "desc");
-
         when(roleRepository.findById(50L)).thenReturn(Optional.empty());
 
         RuntimeException exception = assertThrows(RuntimeException.class,

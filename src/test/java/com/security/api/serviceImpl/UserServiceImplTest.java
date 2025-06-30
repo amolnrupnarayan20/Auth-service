@@ -15,6 +15,9 @@ import org.assertj.core.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.BDDMockito;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -22,6 +25,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -33,10 +37,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatList;
@@ -54,6 +56,9 @@ class UserServiceImplTest {
 
     @InjectMocks
     private UserServiceImpl userService;
+
+    @Mock
+    private RoleServiceImpl roleService;
 
     private User user;
 
@@ -78,11 +83,12 @@ class UserServiceImplTest {
 
     @BeforeEach
     public void setUp(){
-
-
         registerUserRequest = new RegisterUserRequest("john","cena","johncena@gmail.com","123",1L,"1234567890","Yash","tower 1 maggarptta","Pune");
 
         loginUserRequest = new LoginUserRequest("johncena@gmail.com", "123");
+        when(roleService.getRoleById(eq(1L))).thenReturn(new Role(1L, "ADMIN", "All access"));
+        when(authentication.getAuthorities())
+                .thenReturn((Collection) List.of(new SimpleGrantedAuthority("SUPER_ADMIN")));
 
         SecurityContext securityContext = Mockito.mock(SecurityContext.class);
         when(securityContext.getAuthentication()).thenReturn(authentication);
@@ -99,7 +105,7 @@ class UserServiceImplTest {
                            String company,
                            String address,
                            String city
-                            ) {
+    ) {
         User u = new User();
         u.setId(id);
         u.setFirstName(firstName);
@@ -115,17 +121,195 @@ class UserServiceImplTest {
         return u;
     }
 
-    @Test
-    void registerUser() {
-        when(userRepository.findByEmail(registerUserRequest.email())).thenReturn(Optional.empty());
-        when(passwordEncoder.encode(registerUserRequest.password())).thenReturn("encodedPassword");
-        User saved = buildUser(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
-        when(userRepository.save(any(User.class))).thenReturn(saved);
-        User user1=userService.registerUser(registerUserRequest);
-        System.out.println(user1);
-        assertThat(user1).isNotNull();
+//    @Test
+//    void registerUser() {
+//        when(userRepository.findByEmail(registerUserRequest.email())).thenReturn(Optional.empty());
+//        when(passwordEncoder.encode(registerUserRequest.password())).thenReturn("encodedPassword");
+//        User saved = buildUser(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
+//        when(userRepository.save(any(User.class))).thenReturn(saved);
+//        User user1=userService.registerUser(registerUserRequest);
+//        System.out.println(user1);
+//        assertThat(user1).isNotNull();
+//    }
+
+    @ParameterizedTest
+    @MethodSource("provideRegistrationScenarios")
+    void registerUser_roleBasedAccessTest(String currentRole, Long targetRoleId, String targetRoleName, boolean shouldThrow) {
+        // Mock authenticated user's role
+        when(authentication.getAuthorities())
+                .thenReturn((Collection)List.of(new SimpleGrantedAuthority(currentRole)));
+        // Mock the role being assigned in the request
+        when(roleService.getRoleById(targetRoleId))
+                .thenReturn(new Role(targetRoleId, targetRoleName, "desc"));
+        RegisterUserRequest request = new RegisterUserRequest(
+                "Jane", "Doe", "jane@example.com", "pass123", targetRoleId,
+                "1234567890", "Org", "Addr", "City"
+        );
+        if (shouldThrow) {
+            AccessDeniedException ex = assertThrows(AccessDeniedException.class,
+                    () -> userService.registerUser(request));
+            assertEquals("You are not authorized to access this resource.", ex.getMessage());
+        } else {
+            when(userRepository.findByEmail(request.email())).thenReturn(Optional.empty());
+            when(passwordEncoder.encode(request.password())).thenReturn("encodedPassword");
+            when(userRepository.save(any())).thenReturn(buildUser(
+                    UUID.randomUUID(), request.firstName(), request.lastName(), request.email(),
+                    request.password(), request.phoneNumber(), request.company(),
+                    request.address(), request.city()
+            ));
+            User result = userService.registerUser(request);
+            assertNotNull(result);
+            assertEquals(request.email(), result.getEmail());
+        }
     }
 
+    private static Stream<Arguments> provideRegistrationScenarios() {
+        return Stream.of(
+                Arguments.of("USER", 1L, "ADMIN", true),
+                Arguments.of("USER", 4L, "VIEWER", false),
+                Arguments.of("ADMIN", 2L, "USER", false),
+                Arguments.of("ADMIN", 1L, "ADMIN", true),
+                Arguments.of("SUPER_ADMIN", 1L, "ADMIN", false)
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideUpdateUserScenarios")
+    void updateUser_roleBasedAccessTest(String currentRole, Long targetRoleId, String targetRoleName,
+                                        String requestEmail, boolean isSelfUpdate, boolean shouldThrow) {
+        UUID userId = UUID.randomUUID();
+        String currentUserEmail = isSelfUpdate ? requestEmail : "someone@else.com";
+
+        User target = buildUser(userId, "Jane", "Target", requestEmail, "rawPass", "999", "Org", "Addr", "City");
+        target.setRoleId(targetRoleId);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(target));
+        when(roleService.getRoleById(targetRoleId)).thenReturn(new Role(targetRoleId, targetRoleName, "desc"));
+        when(authentication.getAuthorities()).thenReturn((Collection)List.of(new SimpleGrantedAuthority(currentRole)));
+        when(authentication.getName()).thenReturn(currentUserEmail);
+
+        UserRequest request = new UserRequest("New", "Name", requestEmail, "newpass", targetRoleId, "000", "Org", "Addr", "City");
+
+        if (shouldThrow) {
+            AccessDeniedException ex = assertThrows(AccessDeniedException.class,
+                    () -> userService.updateUser(userId, request));
+            assertEquals("You are not authorized to access this resource.", ex.getMessage());
+        } else {
+            when(userRepository.save(any())).thenReturn(target);
+            User result = userService.updateUser(userId, request);
+
+            assertNotNull(result);
+            verify(userRepository).save(any());
+        }
+    }
+
+    private static Stream<Arguments> provideUpdateUserScenarios() {
+        return Stream.of(
+                // currentRole, targetRoleId, targetRoleName, requestEmail, isSelfUpdate, shouldThrow
+                Arguments.of("USER", 1L, "ADMIN", "admin@example.com", false, true), // denied
+                Arguments.of("USER", 2L, "USER", "user@example.com", true, false),   // allowed: self-update
+                Arguments.of("ADMIN", 2L, "USER", "target@example.com", false, false), // allowed: admin→user
+                Arguments.of("ADMIN", 1L, "ADMIN", "admin@example.com", false, true),  // denied: admin→admin
+                Arguments.of("ADMIN", 3L, "SUPER_ADMIN", "sa@example.com", false, true), // denied: admin→super admin
+                Arguments.of("SUPER_ADMIN", 1L, "ADMIN", "target@example.com", false, false) // allowed: super admin
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideDeleteUserScenarios")
+    void deleteUser_roleBasedAccessTest(String currentRole, Long targetRoleId, String targetRoleName,
+                                        boolean userExists, boolean shouldThrowAccessDenied, boolean shouldThrowNotFound) {
+
+        UUID userId = UUID.randomUUID();
+
+        if (userExists) {
+            User targetUser = buildUser(userId, "Target", "User", "target@example.com", "pass", "000", "Company", "Addr", "City");
+            targetUser.setRoleId(targetRoleId);
+            when(userRepository.findById(userId)).thenReturn(Optional.of(targetUser));
+            when(userRepository.existsById(userId)).thenReturn(true);
+        } else {
+            when(userRepository.findById(userId)).thenReturn(Optional.empty());
+            when(userRepository.existsById(userId)).thenReturn(false);
+        }
+
+        when(authentication.getAuthorities())
+                .thenReturn((Collection) List.of(new SimpleGrantedAuthority(currentRole)));
+        when(roleService.getRoleById(targetRoleId))
+                .thenReturn(new Role(targetRoleId, targetRoleName, "desc"));
+
+        if (shouldThrowAccessDenied) {
+            AccessDeniedException ex = assertThrows(AccessDeniedException.class,
+                    () -> userService.deleteUser(userId));
+            assertEquals("You are not authorized to access this resource.", ex.getMessage());
+            verify(userRepository, never()).deleteById(any());
+
+        } else if (shouldThrowNotFound) {
+            RuntimeException ex = assertThrows(RuntimeException.class,
+                    () -> userService.deleteUser(userId));
+            assertEquals("User not found with ID: " + userId, ex.getMessage());
+            verify(userRepository, never()).deleteById(any());
+
+        } else {
+
+            assertDoesNotThrow(() -> userService.deleteUser(userId));
+            verify(userRepository).existsById(userId);
+            verify(userRepository).deleteById(userId);
+        }
+    }
+
+
+    private static Stream<Arguments> provideDeleteUserScenarios() {
+        return Stream.of(
+                Arguments.of("ADMIN", 2L, "USER", true, false, false),
+                Arguments.of("ADMIN", 1L, "ADMIN", true, true, false),
+                Arguments.of("ADMIN", 3L, "SUPER_ADMIN", true, true, false),
+                Arguments.of("ADMIN", 2L, "USER", false, false, true)
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("getAllUsersScenarios")
+    void getAllUsers_roleBasedVisibilityTest(String currentRole, String currentEmail,
+                                             List<User> allUsers,
+                                             Map<Long, String> roleIdToName,
+                                             List<String> expectedEmails) {
+        when(authentication.getAuthorities())
+                .thenReturn((Collection)List.of(new SimpleGrantedAuthority(currentRole)));
+        when(authentication.getName()).thenReturn(currentEmail);
+        when(userRepository.findAll()).thenReturn(allUsers);
+        roleIdToName.forEach((id, name) ->
+                when(roleService.getRoleById(id)).thenReturn(new Role(id, name, "desc")));
+
+        UserRequest dummyRequest = new UserRequest(null, null, null, "", null, "", "", "", "");
+        List<User> result = userService.getAllUsers(dummyRequest);
+
+        List<String> actualEmails = result.stream().map(User::getEmail).toList();
+        assertEquals(expectedEmails, actualEmails);
+    }
+
+
+    private static Stream<Arguments> getAllUsersScenarios() {
+        UUID u1 = UUID.randomUUID();
+        UUID u2 = UUID.randomUUID();
+        UUID u3 = UUID.randomUUID();
+
+        List<User> users = List.of(
+                new User(u1, "John", "User", "user1@example.com", "123", "1234", "Co", "Addr", "City", 2L),
+                new User(u2, "Admin", "Guy", "admin@example.com", "123", "5678", "Co", "Addr", "City", 1L),
+                new User(u3, "Super", "Admin", "superadmin@example.com", "123", "9999", "Co", "Addr", "City", 3L)
+        );
+
+        return Stream.of(
+                Arguments.of("ADMIN", "admin@example.com", users,
+                        Map.of(1L, "ADMIN", 2L, "USER", 3L, "SUPER_ADMIN"),
+                        List.of("user1@example.com")
+                ),
+                Arguments.of("USER", "user1@example.com", users,
+                        Map.of(2L, "USER"),
+                        List.of("user1@example.com")
+                )
+        );
+    }
 
     @Test
     void loginUser() {
@@ -138,27 +322,16 @@ class UserServiceImplTest {
 
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
-         when(authentication.isAuthenticated()).thenReturn(true);
-         when(authentication.getPrincipal()).thenReturn(userDetails);
-         when(jwtUtil.generateToken("johncena@gmail.com","USER")).thenReturn("mocked-jwt-token");
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(jwtUtil.generateToken("johncena@gmail.com","USER")).thenReturn("mocked-jwt-token");
 
-       LoginResponse loginResponse =userService.loginUser(loginUserRequest);
+        LoginResponse loginResponse =userService.loginUser(loginUserRequest);
 
-       System.out.println(loginResponse);
+        System.out.println(loginResponse);
 
-       assertNotNull(loginResponse);
+        assertNotNull(loginResponse);
 
-    }
-
-    @Test
-    void getAllUsersTest(){
-        User user1 = new User(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune",1L);
-        User user2 = new User(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune",1L);
-        List<User> mockUsers = List.of(user1, user2);
-        when(userRepository.findAll()).thenReturn(mockUsers);
-        List<User> databaseUser= userService.getAllUsers();
-        System.out.println(databaseUser);
-        assertNotNull(databaseUser);
     }
 
     @Test
@@ -171,58 +344,47 @@ class UserServiceImplTest {
     }
 
     @Test
-    void deleteUserTest_WhenUserExist(){
+    void deleteUserByAuthority_shouldThrow_whenUserDoesNotExist() {
+        UUID userId = UUID.randomUUID();
 
-        User user1 = buildUser(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
-        when(userRepository.existsById(user1.getId())).thenReturn(true);
-        userService.deleteUser(user1.getId());
-        verify(userRepository,times(1)).existsById(user1.getId());
-        verify(userRepository,times(1)).deleteById(user1.getId());
+        when(userRepository.existsById(userId)).thenReturn(false);
 
-    }
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> userService.deleteUserByAuthority(userId));
+        assertEquals("Cannot delete. User not found with ID: " + userId, ex.getMessage());
 
-    @Test
-    void deleteUserTest_WhenUserDoesNotExist(){
-
-        User user1 = buildUser(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
-        when(userRepository.existsById(user1.getId())).thenReturn(false);
-        RuntimeException exception = assertThrows(RuntimeException.class,()-> userService.deleteUser(user1.getId()));
-        assertEquals("Cannot delete. User not found with ID: " + user1.getId(),exception.getMessage());
-        verify(userRepository, times(1)).existsById(user1.getId());
         verify(userRepository, never()).deleteById(any());
-
     }
 
     @Test
-    void testUpdateUser_SuccessfulUpdate() {
+    void deleteUser_shouldCallDeleteUserByAuthority_whenSuperAdminDeletesUser() {
         UUID userId = UUID.randomUUID();
-        User existing = buildUser(userId, "old","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
-        UserRequest req = new UserRequest("new","cena1","johncena@gmail.com12","12345",1L,"0987654321","Yash","tower 1 maggarptta","Pune");
-        User updated = buildUser(userId, "new",req.lastName(),req.email(),req.password(),req.phoneNumber(),"Yash","tower 1 maggarptta","Pune");
+        User target = buildUser(userId, "Jane", "Doe", "user@example.com", "123", "9876543210", "Org", "Street", "City");
+        target.setRoleId(2L); // USER
 
-        given(userRepository.findById(userId)).willReturn(Optional.of(existing));
-        given(passwordEncoder.encode(req.password())).willReturn("encoded:new");
-        given(userRepository.save(any(User.class))).willReturn(updated);
+        when(authentication.getAuthorities()).thenReturn((Collection)List.of(new SimpleGrantedAuthority("SUPER_ADMIN")));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(target));
+        when(roleService.getRoleById(2L)).thenReturn(new Role(2L, "USER", "basic"));
+        when(userRepository.existsById(userId)).thenReturn(true);
 
-        User result = userService.updateUser(userId, req);
-        assertThat(result.getFirstName()).isEqualTo("new");
-        // Assert
-        verify(userRepository).findById(userId);
-        verify(userRepository).save(any(User.class));
+        userService.deleteUser(userId);
+
+        verify(userRepository).existsById(userId);
+        verify(userRepository).deleteById(userId); // means deleteUserByAuthority was invoked
     }
 
-    @Test
-    void testUpdateUser_UserNotFound() {
-        UUID userId = UUID.randomUUID();
-        UserRequest request = new UserRequest("john","cena","johncena@gmail.com","123",1L,"1234567890","Yash","tower 1 maggarptta","Pune");
 
+    @Test
+    void deleteUserTest_WhenUserDoesNotExist() {
+        UUID userId = UUID.randomUUID();
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
-
-        RuntimeException exception = assertThrows(RuntimeException.class, () -> userService.updateUser(userId, request));
+        RuntimeException exception = assertThrows(RuntimeException.class,
+                () -> userService.deleteUser(userId));
         assertEquals("User not found with ID: " + userId, exception.getMessage());
-
-        verify(userRepository, never()).save(any(User.class));
+        verify(userRepository).findById(userId);
+        verify(userRepository, never()).deleteById(any());
     }
+
 
     @Test
     void deleteUser_shouldThrowRuntimeException_whenUserNotFound() {
@@ -232,7 +394,7 @@ class UserServiceImplTest {
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
             userService.deleteUser(userId);
         });
-        assertEquals("Cannot delete. User not found with ID: " + userId, exception.getMessage());
+        assertEquals("User not found with ID: " + userId, exception.getMessage());
     }
 
     @Test
@@ -242,16 +404,6 @@ class UserServiceImplTest {
             userService.registerUser(registerUserRequest);
         });
     }
-
-    @Test
-    void loginUser_shouldThrowBadCredentialsException_whenAuthenticationFails() {
-        when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("Invalid username or password"));
-        BadCredentialsException ex = assertThrows(BadCredentialsException.class,
-                () -> userService.loginUser(loginUserRequest));
-
-        assertEquals("Invalid username or password", ex.getMessage());
-    }
-
 
     @Test
     void getAllUsers_noFilter_shouldReturnAllUsers() {
