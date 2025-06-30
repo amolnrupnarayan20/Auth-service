@@ -5,11 +5,11 @@ import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
 import com.security.api.dtos.response.LoginResponse;
-import com.security.api.entity.Role;
 import com.security.api.entity.User;
 import com.security.api.exception.DuplicateUserException;
 import com.security.api.repository.UserRepository;
 import com.security.api.security.UserDetailsImpl;
+import com.security.api.service.RoleService;
 import com.security.api.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
@@ -22,7 +22,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.net.Authenticator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,7 +41,7 @@ public class UserServiceImpl implements UserService {
     private PasswordEncoder passwordEncoder;
 
     @Autowired
-    private RoleServiceImpl roleService;
+    private RoleService roleService;
 
     @Override
     public User registerUser(RegisterUserRequest registerUserRequest) {
