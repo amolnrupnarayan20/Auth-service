@@ -1,29 +1,24 @@
 package com.security.api.dtos.request;
 
 
+import com.security.api.dtos.customAnnotations.FirstvalidName;
+import com.security.api.dtos.customAnnotations.LastvalidName;
 import jakarta.validation.constraints.*;
 
 public record RegisterUserRequest(
-        @Size(max = 50, message = "First name must be at most 50 characters")
-        @NotNull(message = "First Name cannot be blank or empty")
-        @NotBlank(message = "First Name cannot be blank or empty")
-        @Pattern(
-                regexp = "^[A-Za-z][A-Za-z0-9]*$",
-                message = "First Name must start with a letter and contain only letters or digits (no special characters)"
-        )
+        @FirstvalidName
         String firstName,
 
-        @NotBlank(message = "Last Name cannot be blank or empty")
-        @NotNull(message = "Last Name cannot be blank or empty")
-        @Pattern(
-                regexp = "^[A-Za-z][A-Za-z0-9]*$",
-                message = "Last Name must start with a letter and contain only letters or digits (no special characters)"
-        )  @Size(max = 50, message = "Last name must be at most 50 characters")
+        @LastvalidName
         String lastName,
 
         @NotBlank(message = "Email is required")
         @Email(message = "Invalid email format")
         @Size(max = 100, message = "Email must be at most 100 characters")
+        @Pattern(
+                regexp = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
+                message = "Invalid email format for domain"
+        )
         String email,
 
         @NotBlank(message = "Password is required")
@@ -33,14 +28,13 @@ public record RegisterUserRequest(
                 message = "Password must include upper & lowercase letters, a digit, and a special character"
         )
         String password,
-        @NotBlank(message = "Role Id cannot be blank or empty")
+
         @NotNull(message = "Role Id cannot be blank or empty")
-        @Pattern(regexp = "^[0-9]+$", message = "Role ID must contain digits only")
         Long roleId,
 
         @Pattern(
                 regexp = "^[6-9][0-9]{9}$",
-                message = "Must be a valid 10-digit Indian mobile number (digits only, no letters, spaces, or special characters)"
+                message = "Must be a valid 10-digit mobile number"
         )
         String phoneNumber,
 
