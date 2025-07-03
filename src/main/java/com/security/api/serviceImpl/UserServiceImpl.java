@@ -149,9 +149,12 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
 
+        if(!user.getEmail().equalsIgnoreCase(request.email())) {
+            throw new RuntimeException("You cannot update the email.");
+        }
+
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
-        user.setEmail(request.email());
         user.setRoleId(request.roleId());
 
         user.setPhoneNumber(request.phoneNumber());
