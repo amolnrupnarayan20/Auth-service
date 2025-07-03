@@ -67,16 +67,13 @@ public class RoleServiceImpl implements RoleService {
         List<Role> filteredRoles;
         if ("SUPER_ADMIN".equals(currentRole)) {
             filteredRoles = allRoles;
-        } else if ("ADMIN".equals(currentRole)) {
+        } else {
             filteredRoles = allRoles.stream()
                     .filter(role -> {
                         String targetRole = role.getName();
                         return !"ADMIN".equalsIgnoreCase(targetRole) && !"SUPER_ADMIN".equalsIgnoreCase(targetRole);
                     })
-                    .collect(Collectors.toList());
-        } else {
-            throw new AccessDeniedException("You are not authorized to access this resource.");
-        }
+                    .collect(Collectors.toList());        }
         return filteredRoles;
     }
 
