@@ -152,22 +152,22 @@ public class UserServiceImpl implements UserService {
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
         user.setEmail(request.email());
-        user.setPassword(request.password());
         user.setRoleId(request.roleId());
 
         user.setPhoneNumber(request.phoneNumber());
         user.setCompany(request.company());
         user.setAddress(request.address());
         user.setCity(request.city());
-
-        return userRepository.save(user);
+        user = userRepository.save(user);
+        user.setPassword("**");
+        return user;
     }
 
     @Override
     public void deleteUser(UUID id) {
         String currentRole = getCurrentRole();
         String targetRole = getTargetRoleById(id);
-        if ("SUPER_ADMIN".equals(currentRole)) {
+        if ("SUPER_ADMIN".equals(currentRole) && !"SUPER_ADMIN".equals(targetRole)) {
             deleteUserByAuthority(id);
         } else if ("ADMIN".equals(currentRole)) {
             if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
@@ -191,6 +191,8 @@ public class UserServiceImpl implements UserService {
         String currentRole = getCurrentRole();
         String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
         List<User> allUsers = getAllUsersAuthority(request);
+        allUsers.forEach(user -> user.setPassword("**"));
+
         List<User> filteredUsers;
         if ("SUPER_ADMIN".equals(currentRole)) {
             filteredUsers = allUsers;
