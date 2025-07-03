@@ -24,8 +24,8 @@ public record UserRequest(
         Long roleId,
 
         @Pattern(
-                regexp = "^[6-9][0-9]{9}$",
-                message = "Must be a valid 10-digit Indian mobile number (digits only, no letters, spaces, or special characters)"
+                regexp = "^[0-9]{10}$",
+                message = "Must be a valid 10-digit mobile number"
         )
         String phoneNumber,
 

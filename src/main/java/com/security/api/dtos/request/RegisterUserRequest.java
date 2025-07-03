@@ -33,7 +33,7 @@ public record RegisterUserRequest(
         Long roleId,
 
         @Pattern(
-                regexp = "^[6-9][0-9]{9}$",
+                regexp = "^[0-9]{10}$",
                 message = "Must be a valid 10-digit mobile number"
         )
         String phoneNumber,
