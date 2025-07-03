@@ -19,7 +19,7 @@ public record UserRequest(
                  message = "Invalid email format for domain"
          )
         String email,
-        @NotBlank(message = "Role Id cannot be blank or empty")
+
         @NotNull(message = "Role Id cannot be blank or empty")
         Long roleId,
 
