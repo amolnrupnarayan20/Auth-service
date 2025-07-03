@@ -200,7 +200,8 @@ public class UserServiceImpl implements UserService {
             filteredUsers = allUsers.stream()
                     .filter(user -> {
                         String targetRole = roleService.getRoleById(user.getRoleId()).getName();
-                        return !"ADMIN".equalsIgnoreCase(targetRole) && !"SUPER_ADMIN".equalsIgnoreCase(targetRole);
+                        return user.getEmail().equalsIgnoreCase(currentUsername) ||
+                                (!"ADMIN".equalsIgnoreCase(targetRole) && !"SUPER_ADMIN".equalsIgnoreCase(targetRole));
                     })
                     .collect(Collectors.toList());
         } else {
