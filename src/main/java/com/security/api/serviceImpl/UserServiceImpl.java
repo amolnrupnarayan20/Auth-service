@@ -83,7 +83,9 @@ public class UserServiceImpl implements UserService {
         user.setAddress(registerUserRequest.address());
         user.setCity(registerUserRequest.city());
 
-        return userRepository.save(user);
+        user = userRepository.save(user);
+        user.setPassword("**");
+        return user;
     }
 
     @Override
