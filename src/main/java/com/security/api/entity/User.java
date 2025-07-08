@@ -24,6 +24,20 @@ public class User {
 
     private Long roleId;
 
+
+    @Enumerated(EnumType.STRING)
+    private ApprovalStatus approved = ApprovalStatus.PENDING;
+
+    public ApprovalStatus getApproved() {
+        return approved;
+    }
+    public void setApproved(ApprovalStatus approved) {
+        this.approved = approved;
+    }
+    public boolean isApproved() {
+        return ApprovalStatus.APPROVED.equals(this.approved);
+    }
+
     public UUID getId() {
         return id;
     }
@@ -96,7 +110,7 @@ public class User {
         this.city = city;
     }
 
-    public User(UUID id, String firstName, String lastName, String email, String password, String phoneNumber, String company, String address, String city, Long roleId) {
+    public User(UUID id, String firstName, String lastName, String email, String password, String phoneNumber, String company, String address, String city, Long roleId, ApprovalStatus approved) {
         this.id = id;
         this.firstName = firstName;
         this.lastName = lastName;
@@ -107,6 +121,7 @@ public class User {
         this.address = address;
         this.city = city;
         this.roleId = roleId;
+        this.approved = approved;
     }
 
     public User() {
@@ -125,6 +140,7 @@ public class User {
                 ", address='" + address + '\'' +
                 ", city='" + city + '\'' +
                 ", roleId=" + roleId +
+                ", approved=" + approved +
                 '}';
     }
 }

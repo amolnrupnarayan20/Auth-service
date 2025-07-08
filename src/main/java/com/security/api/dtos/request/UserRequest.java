@@ -3,6 +3,9 @@ package com.security.api.dtos.request;
 import com.security.api.dtos.customAnnotations.FirstvalidName;
 import com.security.api.dtos.customAnnotations.LastvalidName;
 import com.security.api.dtos.customAnnotations.ValidCity;
+import com.security.api.entity.ApprovalStatus;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.validation.constraints.*;
 
 public record UserRequest(
@@ -42,6 +45,9 @@ public record UserRequest(
         )
         String address,
         @ValidCity
-        String city
+        String city,
+
+        @Enumerated(EnumType.STRING)
+         ApprovalStatus approved
 ) {
 }

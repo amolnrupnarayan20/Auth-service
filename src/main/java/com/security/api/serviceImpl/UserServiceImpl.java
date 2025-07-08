@@ -5,6 +5,7 @@ import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
 import com.security.api.dtos.response.LoginResponse;
+import com.security.api.entity.ApprovalStatus;
 import com.security.api.entity.User;
 import com.security.api.exception.DuplicateUserException;
 import com.security.api.repository.UserRepository;
@@ -104,6 +105,9 @@ public class UserServiceImpl implements UserService {
             } else {
                 throw new RuntimeException("Unexpected principal type");
             }
+            if (!userDetails.isApproved()) {
+                throw new RuntimeException("User is not approved by the admin.");
+            }
             role = userDetails.getAuthorities()
                     .stream()
                     .map(GrantedAuthority::getAuthority)
@@ -163,6 +167,7 @@ public class UserServiceImpl implements UserService {
         user.setCompany(request.company());
         user.setAddress(request.address());
         user.setCity(request.city());
+        user.setApproved(request.approved());
         user = userRepository.save(user);
         user.setPassword("**");
         return user;
