@@ -49,7 +49,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleAccessDenied(AccessDeniedException ex) {
         Map<String, String> response = new HashMap<>();
         response.put("error", "Forbidden");
-        response.put("message", "You are not authorized to access this resource.");
+        response.put("message", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 

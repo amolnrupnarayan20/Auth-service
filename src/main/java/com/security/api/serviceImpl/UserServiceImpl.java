@@ -154,9 +154,14 @@ public class UserServiceImpl implements UserService {
     public User updateUserByAuthority(UUID id, UserRequest request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
-
+        String currentRole = getCurrentRole();
         if(!user.getEmail().equalsIgnoreCase(request.email())) {
             throw new RuntimeException("You cannot update the email.");
+        }
+
+        if (!("SUPER_ADMIN".equals(currentRole) || "ADMIN".equals(currentRole)) &&
+                !user.getApproved().equals(request.approved())) {
+            throw new AccessDeniedException("You are not authorized to approve or disapprove users.");
         }
 
         user.setFirstName(request.firstName());
