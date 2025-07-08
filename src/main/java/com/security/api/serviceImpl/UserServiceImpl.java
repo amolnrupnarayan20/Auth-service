@@ -5,9 +5,10 @@ import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
 import com.security.api.dtos.response.LoginResponse;
-import com.security.api.entity.ApprovalStatus;
+import com.security.api.entity.Role;
 import com.security.api.entity.User;
 import com.security.api.exception.DuplicateUserException;
+import com.security.api.repository.RoleRepository;
 import com.security.api.repository.UserRepository;
 import com.security.api.security.UserDetailsImpl;
 import com.security.api.service.RoleService;
@@ -42,13 +43,14 @@ public class UserServiceImpl implements UserService {
     private PasswordEncoder passwordEncoder;
 
     @Autowired
-    private RoleService roleService;
+    private RoleRepository roleRepository;
 
     @Override
     public User registerUser(RegisterUserRequest registerUserRequest) {
         User user = null;
         String currentRole = getCurrentRole();
-        String targetRole = roleService.getRoleById(registerUserRequest.roleId()).getName();
+        String targetRole = getTargetRoleByRoleId(registerUserRequest.roleId()).getName();
+
         if ("SUPER_ADMIN".equals(currentRole)) {
             user = registerByAuthority(registerUserRequest);
         } else if ("ADMIN".equals(currentRole)) {
@@ -77,7 +79,7 @@ public class UserServiceImpl implements UserService {
         user.setLastName(registerUserRequest.lastName());
         user.setEmail(registerUserRequest.email());
         user.setPassword(passwordEncoder.encode(registerUserRequest.password()));
-        user.setRoleId(registerUserRequest.roleId());
+        user.setRole(getTargetRoleByRoleId(registerUserRequest.roleId()));
 
         user.setPhoneNumber(registerUserRequest.phoneNumber());
         user.setCompany(registerUserRequest.company());
@@ -160,19 +162,19 @@ public class UserServiceImpl implements UserService {
         }
 
         if (!("SUPER_ADMIN".equals(currentRole) || "ADMIN".equals(currentRole)) &&
-                !user.getApproved().equals(request.approved())) {
+                !user.getStatus().equals(request.status())) {
             throw new AccessDeniedException("You are not authorized to approve or disapprove users.");
         }
 
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
-        user.setRoleId(request.roleId());
+        user.setRole(getTargetRoleByRoleId(request.roleId()));
 
         user.setPhoneNumber(request.phoneNumber());
         user.setCompany(request.company());
         user.setAddress(request.address());
         user.setCity(request.city());
-        user.setApproved(request.approved());
+        user.setStatus(request.status());
         user = userRepository.save(user);
         user.setPassword("**");
         return user;
@@ -214,7 +216,7 @@ public class UserServiceImpl implements UserService {
         } else if ("ADMIN".equals(currentRole)) {
             filteredUsers = allUsers.stream()
                     .filter(user -> {
-                        String targetRole = roleService.getRoleById(user.getRoleId()).getName();
+                        String targetRole = getTargetRoleByRoleId(user.getRole().getId()).getName();
                         return user.getEmail().equalsIgnoreCase(currentUsername) ||
                                 (!"ADMIN".equalsIgnoreCase(targetRole) && !"SUPER_ADMIN".equalsIgnoreCase(targetRole));
                     })
@@ -258,8 +260,16 @@ public class UserServiceImpl implements UserService {
     public String getTargetRoleById(UUID id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
-        String targetRole = roleService.getRoleById(user.getRoleId()).getName();
+        Role role = roleRepository.findById(user.getRole().getId())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid role ID"));;
+        String targetRole = role.getName();
         return targetRole;
+    }
+
+    public Role getTargetRoleByRoleId(Long roleId) {
+        Role role = roleRepository.findById(roleId)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid role ID"));
+        return role;
     }
 
     @Override

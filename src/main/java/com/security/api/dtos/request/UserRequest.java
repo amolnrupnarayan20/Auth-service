@@ -48,6 +48,6 @@ public record UserRequest(
         String city,
 
         @Enumerated(EnumType.STRING)
-         ApprovalStatus approved
+         ApprovalStatus status
 ) {
 }

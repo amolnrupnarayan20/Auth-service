@@ -1,5 +1,7 @@
 package com.security.api.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
 import java.util.List;
@@ -22,20 +24,34 @@ public class User {
     private String address;
     private String city;
 
-    private Long roleId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id")
+    @JsonIgnore
+    private Role role;
 
+    @JsonProperty("roleId")
+    public Long getRoleId() {
+        return role != null ? role.getId() : null;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+    public void setRole(Role role) {
+        this.role = role;
+    }
 
     @Enumerated(EnumType.STRING)
-    private ApprovalStatus approved = ApprovalStatus.PENDING;
+    private ApprovalStatus status = ApprovalStatus.PENDING;
 
-    public ApprovalStatus getApproved() {
-        return approved;
+    public ApprovalStatus getStatus() {
+        return status;
     }
-    public void setApproved(ApprovalStatus approved) {
-        this.approved = approved;
+    public void setStatus(ApprovalStatus status) {
+        this.status = status;
     }
     public boolean isApproved() {
-        return ApprovalStatus.APPROVED.equals(this.approved);
+        return ApprovalStatus.APPROVED.equals(this.status);
     }
 
     public UUID getId() {
@@ -78,12 +94,12 @@ public class User {
         this.password = password;
     }
 
-    public Long getRoleId() {
-        return roleId;
-    }
-    public void setRoleId(Long roleId) {
-        this.roleId = roleId;
-    }
+//    public Long getRoleId() {
+//        return roleId;
+//    }
+//    public void setRoleId(Long roleId) {
+//        this.roleId = roleId;
+//    }
 
     public String getPhoneNumber() {
         return phoneNumber;
@@ -110,7 +126,7 @@ public class User {
         this.city = city;
     }
 
-    public User(UUID id, String firstName, String lastName, String email, String password, String phoneNumber, String company, String address, String city, Long roleId, ApprovalStatus approved) {
+    public User(UUID id, String firstName, String lastName, String email, String password, String phoneNumber, String company, String address, String city, ApprovalStatus status) {
         this.id = id;
         this.firstName = firstName;
         this.lastName = lastName;
@@ -120,8 +136,7 @@ public class User {
         this.company = company;
         this.address = address;
         this.city = city;
-        this.roleId = roleId;
-        this.approved = approved;
+        this.status = status;
     }
 
     public User() {
@@ -139,8 +154,7 @@ public class User {
                 ", company='" + company + '\'' +
                 ", address='" + address + '\'' +
                 ", city='" + city + '\'' +
-                ", roleId=" + roleId +
-                ", approved=" + approved +
+                ", status=" + status +
                 '}';
     }
 }

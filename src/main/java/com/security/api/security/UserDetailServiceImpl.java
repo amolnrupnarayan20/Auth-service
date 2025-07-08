@@ -22,9 +22,9 @@ public class UserDetailServiceImpl implements UserDetailsService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
 
-        String roleName = roleRepository.findById(user.getRoleId())
+        String roleName = roleRepository.findById(user.getRole().getId())
                 .map(Role::getName)
-                .orElseThrow(() -> new RuntimeException("Role not found with id: " + user.getRoleId()));
+                .orElseThrow(() -> new RuntimeException("Role not found with id: " + user.getRole().getId()));
 
         return new UserDetailsImpl(user, roleName);
     }

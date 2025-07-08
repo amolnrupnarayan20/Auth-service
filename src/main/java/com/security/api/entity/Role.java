@@ -2,6 +2,9 @@ package com.security.api.entity;
 
 import jakarta.persistence.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "roles")
 public class Role {
@@ -11,6 +14,9 @@ public class Role {
     private Long id;
     private String name;
     private String description;
+
+    @OneToMany(mappedBy = "role", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<User> users = new ArrayList<>();
 
     public Long getId() {
         return id;

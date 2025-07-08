@@ -23,8 +23,8 @@ public class UserDetailsImpl extends User implements UserDetails {
         this.setPassword(user.getPassword());
         this.setFirstName(user.getFirstName());
         this.setLastName(user.getLastName());
-        this.setRoleId(user.getRoleId());
-        this.setApproved(user.getApproved());
+        this.setRole(user.getRole());
+        this.setStatus(user.getStatus());
         this.roleName = roleName;
     }
 
