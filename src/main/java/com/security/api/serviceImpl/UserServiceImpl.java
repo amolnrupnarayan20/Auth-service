@@ -87,7 +87,6 @@ public class UserServiceImpl implements UserService {
         user.setCity(registerUserRequest.city());
 
         user = userRepository.save(user);
-        user.setPassword("**");
         return user;
     }
 
@@ -176,7 +175,6 @@ public class UserServiceImpl implements UserService {
         user.setCity(request.city());
         user.setStatus(request.status());
         user = userRepository.save(user);
-        user.setPassword("**");
         return user;
     }
 

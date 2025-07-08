@@ -17,6 +17,7 @@ public class User {
     private String firstName;
     private String lastName;
     private String email;
+    @JsonIgnore
     private String password;
 
     private String phoneNumber;
@@ -93,13 +94,6 @@ public class User {
     public void setPassword(String password) {
         this.password = password;
     }
-
-//    public Long getRoleId() {
-//        return roleId;
-//    }
-//    public void setRoleId(Long roleId) {
-//        this.roleId = roleId;
-//    }
 
     public String getPhoneNumber() {
         return phoneNumber;
