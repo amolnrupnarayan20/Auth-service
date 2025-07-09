@@ -5,6 +5,7 @@ import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
 import com.security.api.dtos.response.LoginResponse;
+import com.security.api.entity.ApprovalStatus;
 import com.security.api.entity.Role;
 import com.security.api.entity.User;
 import com.security.api.exception.DuplicateUserException;
@@ -53,16 +54,27 @@ public class UserServiceImpl implements UserService {
 
         if ("SUPER_ADMIN".equals(currentRole)) {
             user = registerByAuthority(registerUserRequest);
+            if(user.getStatus().equals(ApprovalStatus.PENDING)){
+                user.setStatus(ApprovalStatus.APPROVED);
+            }
         } else if ("ADMIN".equals(currentRole)) {
             if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             user = registerByAuthority(registerUserRequest);
+            if(user.getStatus().equals(ApprovalStatus.PENDING)){
+                user.setStatus(ApprovalStatus.APPROVED);
+            }
         } else {
             if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             user = registerByAuthority(registerUserRequest);
+        }
+        if(user != null){
+            user = userRepository.save(user);
+        } else {
+            throw new RuntimeException("User registration failed.");
         }
         return user;
     }
@@ -86,7 +98,6 @@ public class UserServiceImpl implements UserService {
         user.setAddress(registerUserRequest.address());
         user.setCity(registerUserRequest.city());
 
-        user = userRepository.save(user);
         return user;
     }
 
