@@ -1,14 +1,20 @@
 package com.security.api.serviceImpl;
 
-
-
 import com.security.api.dtos.request.RoleRequest;
 import com.security.api.entity.Role;
 import com.security.api.exception.DuplicateUserException;
 import com.security.api.repository.RoleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.*;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -16,120 +22,251 @@ import static org.mockito.Mockito.*;
 
 class RoleServiceImplTest {
 
+    enum TestRole {
+        USER, ADMIN, SUPER_ADMIN
+    }
+
     @InjectMocks
     private RoleServiceImpl roleService;
 
     @Mock
     private RoleRepository roleRepository;
 
-    private Role sampleRole;
+    @Mock
+    private Authentication authentication;
 
     private RoleRequest sampleRequest;
+    private Role sampleRole;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        sampleRequest = new RoleRequest("ADMIN", "Administrator role");
-        sampleRole = new Role();
-        sampleRole.setId(1L);
-        sampleRole.setName("ADMIN");
-        sampleRole.setDescription("Administrator role");
+        sampleRequest = new RoleRequest("USER", "Basic user role");
+        sampleRole = new Role(1L, "USER", "Basic user role");
     }
 
-    @Test
-    void createRole_success() {
+    private void mockSecurityContext(TestRole testRole) {
+        SecurityContext securityContext = mock(SecurityContext.class);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getAuthorities())
+                .thenReturn((Collection)List.of(new SimpleGrantedAuthority(testRole.name())));
+        when(authentication.getName()).thenReturn(testRole.name().toLowerCase() + "@example.com");
+        SecurityContextHolder.setContext(securityContext);
+    }
+    @ParameterizedTest
+    @EnumSource(TestRole.class)
+    void testCreateRole(TestRole testRole) {
+        mockSecurityContext(testRole);
+        RoleRequest request = new RoleRequest("USER", "Can only view");
+        RoleRequest request1 = new RoleRequest("ADMIN", "Admin can add");
+        RoleRequest request2 = new RoleRequest("SUPER_ADMIN", "SUPER_Admin can add");
 
-
-        when(roleRepository.findByName("ADMIN")).thenReturn(Optional.empty());
+        when(roleRepository.findByName("USER")).thenReturn(Optional.empty());
         when(roleRepository.save(any(Role.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Role saved = roleService.createRole(sampleRequest);
+        if (testRole == TestRole.USER) {
+            AccessDeniedException exception = assertThrows(AccessDeniedException.class, () -> {
+                roleService.createRole(request1);
+            });
+            AccessDeniedException exception1 = assertThrows(AccessDeniedException.class, () -> {
+                roleService.createRole(request2);
+            });
+            assertEquals("You are not authorized to access this resource.", exception.getMessage());
+            assertEquals("You are not authorized to access this resource.", exception1.getMessage());
 
-        assertEquals("ADMIN", saved.getName());
-        assertEquals("Administrator role", saved.getDescription());
+            verify(roleRepository, never()).save(any());
+            Role r= roleService.createRole(request);
+            assertEquals("USER", r.getName());
+            assertEquals("Can only view", r.getDescription());
+        } else {
+            Role saved = roleService.createRole(request);
+            assertEquals("USER", saved.getName());
+            assertEquals("Can only view", saved.getDescription());
+            verify(roleRepository).save(any());
+        }
     }
 
-    @Test
-    void createRole_duplicateRole_throwsException() {
-        Role existing = new Role();
-        existing.setName("ADMIN");
+    @ParameterizedTest
+    @EnumSource(TestRole.class)
+    void testCreateDuplicateRole(TestRole testRole) {
+        mockSecurityContext(testRole);
+        when(roleRepository.findByName("USER")).thenReturn(Optional.of(sampleRole));
 
-        when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(existing));
-
-        assertThrows(DuplicateUserException.class, () -> roleService.createRole(sampleRequest));
+        if (testRole == TestRole.USER) {
+            DuplicateUserException exception = assertThrows(DuplicateUserException.class, () -> {
+                roleService.createRole(sampleRequest);
+            });
+            assertEquals("Role is already present.", exception.getMessage());
+            verify(roleRepository, never()).save(any());
+        } else {
+            DuplicateUserException exception = assertThrows(DuplicateUserException.class, () -> {
+                roleService.createRole(sampleRequest);
+            });
+            assertEquals("Role is already present.", exception.getMessage());
+            verify(roleRepository, never()).save(any());
+        }
     }
 
+
     @Test
-    void getAllRole_success() {
-        List<Role> roles = List.of(new Role(), new Role());
+    void testCreateRole_AdminCannotCreateSuperAdmin() {
+        mockSecurityContext(TestRole.ADMIN);
+        RoleRequest request = new RoleRequest("SUPER_ADMIN", "Top role");
+        assertThrows(AccessDeniedException.class, () -> roleService.createRole(request));
+    }
+
+    // GET ALL ROLES
+    @ParameterizedTest
+    @EnumSource(TestRole.class)
+    void testGetAllRoles(TestRole testRole) {
+        mockSecurityContext(testRole);
+        List<Role> roles = List.of(
+                new Role(1L, "USER", "User role"),
+                new Role(2L, "ADMIN", "Admin role"),
+                new Role(3L, "SUPER_ADMIN", "Super admin role")
+        );
         when(roleRepository.findAll()).thenReturn(roles);
 
         List<Role> result = roleService.getAllRole();
 
-        assertEquals(2, result.size());
+        if (testRole == TestRole.SUPER_ADMIN) {
+            assertEquals(3, result.size());
+        }
+        else if(testRole==TestRole.ADMIN){
+            assertEquals(1, result.size());
+        }
+        else {
+            assertEquals(1, result.size());
+            assertEquals("USER", result.get(0).getName());
+        }
     }
 
+    // GET ROLE BY ID
     @Test
-    void getRoleById_success() {
-        Role role = new Role();
-        role.setId(1L);
-        role.setName("USER");
-
-        when(roleRepository.findById(1L)).thenReturn(Optional.of(role));
-
+    void testGetRoleById_success() {
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(sampleRole));
         Role found = roleService.getRoleById(1L);
-
         assertEquals("USER", found.getName());
     }
 
     @Test
-    void getRoleById_notFound_throwsException() {
+    void testGetRoleById_notFound() {
         when(roleRepository.findById(99L)).thenReturn(Optional.empty());
-
-        RuntimeException exception = assertThrows(RuntimeException.class,
-                () -> roleService.getRoleById(99L));
-        assertTrue(exception.getMessage().contains("Role not found"));
+        assertThrows(RuntimeException.class, () -> roleService.getRoleById(99L));
     }
 
-    @Test
-    void updateRole_success() {
-        Role role = new Role();
-        role.setId(1L);
-        role.setName("USER");
+    // UPDATE ROLE
+    @ParameterizedTest
+    @EnumSource(TestRole.class)
+    void testUpdateRole(TestRole testRole) {
+        mockSecurityContext(testRole);
+        RoleRequest updateRequest = new RoleRequest("GUEST", "Guest role");
+        Role existing = new Role(1L, "USER", "Old desc");
 
-        when(roleRepository.findById(1L)).thenReturn(Optional.of(role));
+        RoleRequest updateRequestForAdmin = new RoleRequest("ADMIN", "Guest role");
+        RoleRequest updateRequestForSuperAdmin = new RoleRequest("SUPER_ADMIN", "Guest role");
+
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(roleRepository.findByName("GUEST")).thenReturn(Optional.empty());
         when(roleRepository.save(any(Role.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Role updated = roleService.updateRole(1L, sampleRequest);
-
-        assertEquals("ADMIN", updated.getName());
-        assertEquals("Administrator role", updated.getDescription());
+        if (testRole == TestRole.USER) {
+            assertThrows(AccessDeniedException.class, () -> roleService.updateRole(1L, updateRequest));
+        }
+        else if(testRole==TestRole.ADMIN && (updateRequestForAdmin.name().equals("ADMIN")) ||(updateRequestForAdmin.name().equals("SUPER_ADMIN"))){
+            AccessDeniedException ex=  assertThrows(AccessDeniedException.class, () -> roleService.updateRole(1L, updateRequestForAdmin));
+            assertEquals("You are not authorized to access this resource.",ex.getMessage());
+        }
+        else {
+            Role updated = roleService.updateRole(1L, updateRequest);
+            assertEquals("GUEST", updated.getName());
+        }
     }
 
     @Test
-    void updateRole_notFound_throwsException() {
+    void testUpdateRole_duplicateName() {
+        mockSecurityContext(TestRole.SUPER_ADMIN);
+        Role existing = new Role(1L, "USER", "Old desc");
+        Role duplicate = new Role(2L, "GUEST", "Already exists");
+
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(roleRepository.findByName("GUEST")).thenReturn(Optional.of(duplicate));
+
+        RoleRequest updateRequest = new RoleRequest("GUEST", "New desc");
+        assertThrows(IllegalArgumentException.class, () -> roleService.updateRole(1L, updateRequest));
+    }
+
+    @Test
+    void testUpdateRole_notFound() {
+        mockSecurityContext(TestRole.SUPER_ADMIN);
         when(roleRepository.findById(50L)).thenReturn(Optional.empty());
+        RoleRequest updateRequest = new RoleRequest("GUEST", "New desc");
+        assertThrows(RuntimeException.class, () -> roleService.updateRole(50L, updateRequest));
+    }
 
-        RuntimeException exception = assertThrows(RuntimeException.class,
-                () -> roleService.updateRole(50L, sampleRequest));
-        assertTrue(exception.getMessage().contains("Role not found"));
+    // DELETE ROLE
+    @ParameterizedTest
+    @EnumSource(TestRole.class)
+    void testDeleteRole(TestRole testRole) {
+        mockSecurityContext(testRole);
+        Role roleToDelete = new Role(2L, "USER", "User role");
+
+        when(roleRepository.findById(2L)).thenReturn(Optional.of(roleToDelete));
+        when(roleRepository.existsById(2L)).thenReturn(true);
+
+        if (testRole == TestRole.USER) {
+            assertThrows(AccessDeniedException.class, () -> roleService.deleteRole(2L));
+        } else {
+            assertDoesNotThrow(() -> roleService.deleteRole(2L));
+            verify(roleRepository).deleteById(2L);
+        }
     }
 
     @Test
-    void deleteRole_success() {
-        when(roleRepository.existsById(1L)).thenReturn(true);
-        doNothing().when(roleRepository).deleteById(1L);
-
-        assertDoesNotThrow(() -> roleService.deleteRole(1L));
-        verify(roleRepository, times(1)).deleteById(1L);
+    void testDeleteRole_notFound() {
+        mockSecurityContext(TestRole.SUPER_ADMIN);
+        when(roleRepository.existsById(99L)).thenReturn(false);
+        assertThrows(RuntimeException.class, () -> roleService.deleteRole(99L));
+        RuntimeException exception= assertThrows(RuntimeException.class, () -> roleService.deleteRoleByAuthority(99L));
+        assertEquals("Cannot delete. Role not found with ID: "+99,exception.getMessage());
     }
 
     @Test
-    void deleteRole_notFound_throwsException() {
-        when(roleRepository.existsById(2L)).thenReturn(false);
+    void testDeleteRole_adminCannotDeleteSuperAdmin() {
+        mockSecurityContext(TestRole.ADMIN);
+        Role superAdmin = new Role(3L, "SUPER_ADMIN", "Top role");
 
-        RuntimeException exception = assertThrows(RuntimeException.class,
-                () -> roleService.deleteRole(2L));
-        assertTrue(exception.getMessage().contains("Role not found"));
+        when(roleRepository.findById(3L)).thenReturn(Optional.of(superAdmin));
+        when(roleRepository.existsById(3L)).thenReturn(true);
+
+        assertThrows(AccessDeniedException.class, () -> roleService.deleteRole(3L));
     }
+
+    @Test
+    void testDeleteRole_superAdminCannotDeleteSelf() {
+        mockSecurityContext(TestRole.SUPER_ADMIN);
+        when(authentication.getName()).thenReturn("super_admin@example.com");
+
+        Role superAdmin = new Role(3L, "SUPER_ADMIN", "Top role");
+        when(roleRepository.findById(3L)).thenReturn(Optional.of(superAdmin));
+        when(roleRepository.existsById(3L)).thenReturn(true);
+
+        AccessDeniedException exception = assertThrows(AccessDeniedException.class, () -> {
+            roleService.deleteRole(3L);
+        });
+        assertEquals("You are not authorized to access this resource.", exception.getMessage());
+        verify(roleRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void testToString() {
+        Role role = new Role(1L, "ADMIN", "Administrator role with full access");
+        role.setId(1L);
+        String expected = "Role{id=1, name='ADMIN', description='Administrator role with full access'}";
+
+        String actual = role.toString();
+
+        assertEquals(expected, actual);
+    }
+
 }

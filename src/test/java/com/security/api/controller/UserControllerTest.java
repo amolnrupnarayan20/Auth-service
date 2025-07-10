@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.security.api.configuration.JWTUtil;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
+import com.security.api.entity.ApprovalStatus;
 import com.security.api.entity.User;
 import com.security.api.filter.JWTAuthFilter;
 import com.security.api.serviceImpl.UserServiceImpl;
@@ -52,18 +53,20 @@ class UserControllerTest {
     @Test
     void Handle_saveUser() throws Exception {
         RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234", 2L, "7875176765", "TechVerse Inc.", "Ameerpeth", "Hyd");
-        User mockUser = new User(UUID.randomUUID(), "Test",
-                "demo",
-                "test@yash.com",
-                "Test@1234",
-                "7875176765",
-                "TechVerse Inc.",
-                "Ameerpeth",
-                "Hyd",
-                2L
-        );
+//        User mockUser = new User(UUID.randomUUID(), "Test",
+//                "demo",
+//                "test@yash.com",
+//                "Test@1234",
+//                "7875176765",
+//                "TechVerse Inc.",
+//                "Ameerpeth",
+//                "Hyd",
+//                2L, ApprovalStatus.PENDING
+//        );
 
-        when(userService.registerUser(any())).thenReturn(mockUser);
+        User mockUser=new User(UUID.randomUUID(),"Test","demo","test@yash.com","Test@1232","7878787887","Yash Tech","Pune magarpatta","Pune",ApprovalStatus.PENDING);
+
+        when(userService.registerUser(any(RegisterUserRequest.class))).thenReturn(mockUser);
 
         mockMvc.perform(post("/api/v1/user/save")
                         .header("Authorization", adminToken)
@@ -83,8 +86,7 @@ class UserControllerTest {
                         "9876543210",
                         "TechVerse Inc.",
                         "42 Galaxy Avenue",
-                        "Pune",
-                        2L
+                        "Pune", ApprovalStatus.APPROVED
                 ),
                 new User(UUID.randomUUID(), "Johny",
                         "Johneee",
@@ -94,10 +96,10 @@ class UserControllerTest {
                         "TechVerse Inc.",
                         "42 Galaxy Avenue",
                         "Pune",
-                        2L
+                        ApprovalStatus.APPROVED
                 ));
 
-        UserRequest request = new UserRequest("", "", "", "", null, "", "", "", "");
+        UserRequest request = new UserRequest("", "", "", null, "", "", "", "",null);
 
         when(userService.getAllUsers(any(UserRequest.class))).thenReturn(users);
 
@@ -113,7 +115,19 @@ class UserControllerTest {
     void Handle_updateUser() throws Exception {
         UUID userId = UUID.randomUUID();
         RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234", 2L, "7875176765", "TechVerse Inc.", "Ameerpeth", "Hyd");
-        User updateUserRequest = new User(userId, "Alice",
+
+        UserRequest updateRequest=new UserRequest(
+                "Alice",
+                "Johnson",
+                "test@yash.com",
+                2L,
+                "7878787878",
+                "TechVerse Inc.",
+                "42 Galaxy Avenue",
+                "Pune",
+                ApprovalStatus.APPROVED
+        );
+        User updateUserResponse = new User(userId, "Alice",
                 "Johnson",
                 "test@yash.com",
                 "Secure@123",
@@ -121,15 +135,14 @@ class UserControllerTest {
                 "TechVerse Inc.",
                 "42 Galaxy Avenue",
                 "Pune",
-                2L
+                ApprovalStatus.APPROVED
         );
-        updateUserRequest.setId(userId);
-        when(userService.updateUser(eq(userId), any())).thenReturn(updateUserRequest);
+        when(userService.updateUser(eq(userId), eq(updateRequest))).thenReturn(updateUserResponse);
 
         mockMvc.perform(put("/api/v1/user/update/{id}", userId)
                         .header("Authorization", adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateUserRequest)))
+                        .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("test@yash.com"));
     }
@@ -144,7 +157,7 @@ class UserControllerTest {
                 "TechVerse Inc.",
                 "42 Galaxy Avenue",
                 "Pune",
-                2L
+                ApprovalStatus.APPROVED
         );
         UUID userId = UUID.randomUUID();
         demoUser.setId(userId);
@@ -172,15 +185,15 @@ class UserControllerTest {
     @Test
     void GetAllByFirstNameFilter() throws Exception {
         UserRequest request = new UserRequest(
-                "A",
-                "",
+                "alice",
                 "",
                 "",
                 null,
                 "",
                 "",
                 "",
-                ""
+                "",
+                null
         );
         List<User> matchingUsers = List.of(
                 new User(UUID.randomUUID(), "Alice",
@@ -191,7 +204,7 @@ class UserControllerTest {
                         "TechVerse Inc.",
                         "42 Galaxy Avenue",
                         "Pune",
-                        2L),
+                        null),
                 new User(UUID.randomUUID(), "Alliya",
                         "Janifier",
                         "Jully@example.com",
@@ -200,7 +213,7 @@ class UserControllerTest {
                         "TechVerse Inc.",
                         "42 Galaxy Avenue",
                         "Pune",
-                        2L
+                        null
                 ));
 
         when(userService.getAllUsers(any(UserRequest.class))).thenReturn(matchingUsers);
@@ -218,15 +231,15 @@ class UserControllerTest {
     @Test
     void GetAllByEmailFilter() throws Exception {
         UserRequest request = new UserRequest(
-                "A",
+                "",
                 "",
                 "alice",
-                "",
                 null,
                 "",
                 "",
                 "",
-                ""
+                "",
+                null
         );
         List<User> filteredUsers = List.of(
                 new User(UUID.randomUUID(), "Alice",
@@ -237,7 +250,7 @@ class UserControllerTest {
                         "TechVerse Inc.",
                         "42 Galaxy Avenue",
                         "Pune",
-                        2L),
+                        null),
                 new User(UUID.randomUUID(), "Alice",
                         "Johnson",
                         "alice.Sammy@example.com",
@@ -246,7 +259,7 @@ class UserControllerTest {
                         "TechVerse Inc.",
                         "42 Galaxy Avenue",
                         "Pune",
-                        2L));
+                        null));
 
         when(userService.getAllUsers(any(UserRequest.class))).thenReturn(filteredUsers);
 
@@ -261,7 +274,7 @@ class UserControllerTest {
 
     @Test
     void GetAllwithNoFilter() throws Exception {
-        UserRequest emptyRequest = new UserRequest("", "", "", "", null, "", "", "", "");
+        UserRequest emptyRequest = new UserRequest("", "", "", null, "", "", "", "",null);
         List<User> filteredUsers = List.of(
                 new User(UUID.randomUUID(), "Alice",
                         "Johnson",
@@ -271,7 +284,7 @@ class UserControllerTest {
                         "TechVerse Inc.",
                         "42 Galaxy Avenue",
                         "Pune",
-                        2L),
+                        null),
                 new User(UUID.randomUUID(), "Alice",
                         "Johnson",
                         "alice.Sammy@example.com",
@@ -280,7 +293,7 @@ class UserControllerTest {
                         "TechVerse Inc.",
                         "42 Galaxy Avenue",
                         "Pune",
-                        2L));
+                        null));
 
         when(userService.getAllUsers(any(UserRequest.class))).thenReturn(filteredUsers);
 

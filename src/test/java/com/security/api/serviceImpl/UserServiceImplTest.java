@@ -5,9 +5,11 @@ import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
 import com.security.api.dtos.response.LoginResponse;
+import com.security.api.entity.ApprovalStatus;
 import com.security.api.entity.Role;
 import com.security.api.entity.User;
 import com.security.api.exception.DuplicateUserException;
+import com.security.api.repository.RoleRepository;
 import com.security.api.repository.UserRepository;
 import com.security.api.security.UserDetailsImpl;
 import com.security.api.service.UserService;
@@ -80,13 +82,16 @@ class UserServiceImplTest {
 
     private List<User> mockUsers;
 
+    @Mock
+    private RoleRepository roleRepository;
 
     @BeforeEach
-    public void setUp(){
-        registerUserRequest = new RegisterUserRequest("john","cena","johncena@gmail.com","123",1L,"1234567890","Yash","tower 1 maggarptta","Pune");
+    public void setUp() {
+        registerUserRequest = new RegisterUserRequest("john", "cena", "johncena@gmail.com", "123", 1L, "1234567890", "Yash", "tower 1 maggarptta", "Pune");
 
         loginUserRequest = new LoginUserRequest("johncena@gmail.com", "123");
-        when(roleService.getRoleById(eq(1L))).thenReturn(new Role(1L, "ADMIN", "All access"));
+        Role role = new Role(1L, "ADMIN", "desc");
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(role));
         when(authentication.getAuthorities())
                 .thenReturn((Collection) List.of(new SimpleGrantedAuthority("SUPER_ADMIN")));
 
@@ -104,43 +109,33 @@ class UserServiceImplTest {
                            String phoneNumber,
                            String company,
                            String address,
-                           String city
+                           String city,
+                           Role role
     ) {
         User u = new User();
         u.setId(id);
         u.setFirstName(firstName);
         u.setLastName(lastName);
         u.setEmail(email);
-        // assume passwordEncoder.encode(rawPass) => "encoded:"+rawPass
         u.setPassword("encoded:" + rawPass);
         u.setPhoneNumber(phoneNumber);
         u.setCompany(company);
         u.setAddress(address);
         u.setCity(city);
-        u.setRoleId(1L);
+        u.setRole(role);
+        u.setStatus(ApprovalStatus.APPROVED);
         return u;
     }
-
-//    @Test
-//    void registerUser() {
-//        when(userRepository.findByEmail(registerUserRequest.email())).thenReturn(Optional.empty());
-//        when(passwordEncoder.encode(registerUserRequest.password())).thenReturn("encodedPassword");
-//        User saved = buildUser(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
-//        when(userRepository.save(any(User.class))).thenReturn(saved);
-//        User user1=userService.registerUser(registerUserRequest);
-//        System.out.println(user1);
-//        assertThat(user1).isNotNull();
-//    }
 
     @ParameterizedTest
     @MethodSource("provideRegistrationScenarios")
     void registerUser_roleBasedAccessTest(String currentRole, Long targetRoleId, String targetRoleName, boolean shouldThrow) {
         // Mock authenticated user's role
         when(authentication.getAuthorities())
-                .thenReturn((Collection)List.of(new SimpleGrantedAuthority(currentRole)));
+                .thenReturn((Collection) List.of(new SimpleGrantedAuthority(currentRole)));
         // Mock the role being assigned in the request
-        when(roleService.getRoleById(targetRoleId))
-                .thenReturn(new Role(targetRoleId, targetRoleName, "desc"));
+        Role role = new Role(targetRoleId, targetRoleName, "desc");
+        when(roleRepository.findById(targetRoleId)).thenReturn(Optional.of(role));
         RegisterUserRequest request = new RegisterUserRequest(
                 "Jane", "Doe", "jane@example.com", "pass123", targetRoleId,
                 "1234567890", "Org", "Addr", "City"
@@ -155,7 +150,7 @@ class UserServiceImplTest {
             when(userRepository.save(any())).thenReturn(buildUser(
                     UUID.randomUUID(), request.firstName(), request.lastName(), request.email(),
                     request.password(), request.phoneNumber(), request.company(),
-                    request.address(), request.city()
+                    request.address(), request.city(), role
             ));
             User result = userService.registerUser(request);
             assertNotNull(result);
@@ -166,7 +161,7 @@ class UserServiceImplTest {
     private static Stream<Arguments> provideRegistrationScenarios() {
         return Stream.of(
                 Arguments.of("USER", 1L, "ADMIN", true),
-                Arguments.of("USER", 4L, "VIEWER", false),
+                Arguments.of("USER", 2L, "USER", false),
                 Arguments.of("ADMIN", 2L, "USER", false),
                 Arguments.of("ADMIN", 1L, "ADMIN", true),
                 Arguments.of("SUPER_ADMIN", 1L, "ADMIN", false)
@@ -180,15 +175,15 @@ class UserServiceImplTest {
         UUID userId = UUID.randomUUID();
         String currentUserEmail = isSelfUpdate ? requestEmail : "someone@else.com";
 
-        User target = buildUser(userId, "Jane", "Target", requestEmail, "rawPass", "999", "Org", "Addr", "City");
-        target.setRoleId(targetRoleId);
+        Role role = new Role(targetRoleId, targetRoleName, "desc");
+        User target = buildUser(userId, "Jane", "Target", requestEmail, "rawPass", "999", "Org", "Addr", "City", role);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(target));
-        when(roleService.getRoleById(targetRoleId)).thenReturn(new Role(targetRoleId, targetRoleName, "desc"));
-        when(authentication.getAuthorities()).thenReturn((Collection)List.of(new SimpleGrantedAuthority(currentRole)));
+        when(roleRepository.findById(targetRoleId)).thenReturn(Optional.of(role));
+        when(authentication.getAuthorities()).thenReturn((Collection) List.of(new SimpleGrantedAuthority(currentRole)));
         when(authentication.getName()).thenReturn(currentUserEmail);
 
-        UserRequest request = new UserRequest("New", "Name", requestEmail, "newpass", targetRoleId, "000", "Org", "Addr", "City");
+        UserRequest request = new UserRequest("New", "Name", requestEmail,1L , "9755554544", "yashtest", "pune maga", "pune", ApprovalStatus.APPROVED);
 
         if (shouldThrow) {
             AccessDeniedException ex = assertThrows(AccessDeniedException.class,
@@ -219,12 +214,12 @@ class UserServiceImplTest {
     @MethodSource("provideDeleteUserScenarios")
     void deleteUser_roleBasedAccessTest(String currentRole, Long targetRoleId, String targetRoleName,
                                         boolean userExists, boolean shouldThrowAccessDenied, boolean shouldThrowNotFound) {
-
         UUID userId = UUID.randomUUID();
+        Role role = new Role(targetRoleId, targetRoleName, "desc");
 
         if (userExists) {
-            User targetUser = buildUser(userId, "Target", "User", "target@example.com", "pass", "000", "Company", "Addr", "City");
-            targetUser.setRoleId(targetRoleId);
+            User targetUser = buildUser(userId, "Target", "User", "target@example.com", "pass", "000",
+                    "Company", "Addr", "City", role);
             when(userRepository.findById(userId)).thenReturn(Optional.of(targetUser));
             when(userRepository.existsById(userId)).thenReturn(true);
         } else {
@@ -234,8 +229,7 @@ class UserServiceImplTest {
 
         when(authentication.getAuthorities())
                 .thenReturn((Collection) List.of(new SimpleGrantedAuthority(currentRole)));
-        when(roleService.getRoleById(targetRoleId))
-                .thenReturn(new Role(targetRoleId, targetRoleName, "desc"));
+        when(roleRepository.findById(targetRoleId)).thenReturn(Optional.of(role)); // reuse existing role mock
 
         if (shouldThrowAccessDenied) {
             AccessDeniedException ex = assertThrows(AccessDeniedException.class,
@@ -250,7 +244,6 @@ class UserServiceImplTest {
             verify(userRepository, never()).deleteById(any());
 
         } else {
-
             assertDoesNotThrow(() -> userService.deleteUser(userId));
             verify(userRepository).existsById(userId);
             verify(userRepository).deleteById(userId);
@@ -274,35 +267,42 @@ class UserServiceImplTest {
                                              Map<Long, String> roleIdToName,
                                              List<String> expectedEmails) {
         when(authentication.getAuthorities())
-                .thenReturn((Collection)List.of(new SimpleGrantedAuthority(currentRole)));
+                .thenReturn((Collection) List.of(new SimpleGrantedAuthority(currentRole)));
         when(authentication.getName()).thenReturn(currentEmail);
         when(userRepository.findAll()).thenReturn(allUsers);
         roleIdToName.forEach((id, name) ->
-                when(roleService.getRoleById(id)).thenReturn(new Role(id, name, "desc")));
+                when(roleRepository.findById(id)).thenReturn(Optional.of(new Role(id, name, "desc"))));
 
-        UserRequest dummyRequest = new UserRequest(null, null, null, "", null, "", "", "", "");
+        UserRequest dummyRequest = new UserRequest(null, null, null, null, null, "", "", null, ApprovalStatus.APPROVED);
+
         List<User> result = userService.getAllUsers(dummyRequest);
 
         List<String> actualEmails = result.stream().map(User::getEmail).toList();
         assertEquals(expectedEmails, actualEmails);
+
     }
 
-
+    @MethodSource("getAllUsersScenarios")
     private static Stream<Arguments> getAllUsersScenarios() {
+        UserServiceImplTest testInstance = new UserServiceImplTest();
         UUID u1 = UUID.randomUUID();
         UUID u2 = UUID.randomUUID();
         UUID u3 = UUID.randomUUID();
 
+        Role userRole = new Role(2L, "USER", "desc");
+        Role adminRole = new Role(1L, "ADMIN", "desc");
+        Role superAdminRole = new Role(3L, "SUPER_ADMIN", "desc");
+
         List<User> users = List.of(
-                new User(u1, "John", "User", "user1@example.com", "123", "1234", "Co", "Addr", "City", 2L),
-                new User(u2, "Admin", "Guy", "admin@example.com", "123", "5678", "Co", "Addr", "City", 1L),
-                new User(u3, "Super", "Admin", "superadmin@example.com", "123", "9999", "Co", "Addr", "City", 3L)
+                testInstance.buildUser(u1, "John", "User", "user1@example.com", "123", "1234", "Co", "Addr", "City", userRole),
+                testInstance.buildUser(u2, "Admin", "Guy", "admin@example.com", "123", "5678", "Co", "Addr", "City", adminRole),
+                testInstance.buildUser(u3, "Super", "Admin", "superadmin@example.com", "123", "9999", "Co", "Addr", "City", superAdminRole)
         );
 
         return Stream.of(
                 Arguments.of("ADMIN", "admin@example.com", users,
                         Map.of(1L, "ADMIN", 2L, "USER", 3L, "SUPER_ADMIN"),
-                        List.of("user1@example.com")
+                        List.of("user1@example.com","admin@example.com")
                 ),
                 Arguments.of("USER", "user1@example.com", users,
                         Map.of(2L, "USER"),
@@ -311,36 +311,40 @@ class UserServiceImplTest {
         );
     }
 
+
     @Test
     void loginUser() {
 
-        UserDetailsImpl userDetails =  new UserDetailsImpl();
+        UserDetailsImpl userDetails = new UserDetailsImpl();
         userDetails.setEmail("john@example.com");
         userDetails.setFirstName("john");
         userDetails.setLastName("cena");
-        userDetails.setRoleId(1L);
+        userDetails.setRole(new Role(1L, "ADMIN", "desc"));
+        userDetails.setStatus(ApprovalStatus.APPROVED);
 
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
         when(authentication.getPrincipal()).thenReturn(userDetails);
-        when(jwtUtil.generateToken("johncena@gmail.com","USER")).thenReturn("mocked-jwt-token");
+        when(jwtUtil.generateToken("johncena@gmail.com", "ADMIN")).thenReturn("mocked-jwt-token");
 
-        LoginResponse loginResponse =userService.loginUser(loginUserRequest);
+        LoginResponse loginResponse = userService.loginUser(loginUserRequest);
 
         System.out.println(loginResponse);
-
         assertNotNull(loginResponse);
 
     }
 
     @Test
-    void getUserByIdtest(){
-        User user1 = buildUser(UUID.randomUUID(),"john","cena","johncena@gmail.com","123","1234567890","Yash","tower 1 maggarptta","Pune");
+    void getUserByIdtest() {
+        Role role = new Role(2L, "USER", "desc");
+        User user1 = buildUser(
+                UUID.randomUUID(), "john", "cena", "johncena@gmail.com",
+                "123", "1234567890", "Yash", "tower 1 maggarptta", "Pune", role
+        );
         when(userRepository.findById(user1.getId())).thenReturn(Optional.of(user1));
-        User u=userService.getUserById(user1.getId());
-        assertEquals(user1.getId(),u.getId());
-
+        User u = userService.getUserById(user1.getId());
+        assertEquals(user1.getId(), u.getId());
     }
 
     @Test
@@ -359,12 +363,15 @@ class UserServiceImplTest {
     @Test
     void deleteUser_shouldCallDeleteUserByAuthority_whenSuperAdminDeletesUser() {
         UUID userId = UUID.randomUUID();
-        User target = buildUser(userId, "Jane", "Doe", "user@example.com", "123", "9876543210", "Org", "Street", "City");
-        target.setRoleId(2L); // USER
+        Role userRole = new Role(2L, "USER", "basic");
+        User target = buildUser(
+                userId, "Jane", "Doe", "user@example.com", "123", "9876543210",
+                "Org", "Street", "City", userRole
+        );
 
-        when(authentication.getAuthorities()).thenReturn((Collection)List.of(new SimpleGrantedAuthority("SUPER_ADMIN")));
+        when(authentication.getAuthorities()).thenReturn((Collection) List.of(new SimpleGrantedAuthority("SUPER_ADMIN")));
         when(userRepository.findById(userId)).thenReturn(Optional.of(target));
-        when(roleService.getRoleById(2L)).thenReturn(new Role(2L, "USER", "basic"));
+        when(roleRepository.findById(2L)).thenReturn(Optional.of(new Role(2L, "USER", "basic")));
         when(userRepository.existsById(userId)).thenReturn(true);
 
         userService.deleteUser(userId);
@@ -407,8 +414,17 @@ class UserServiceImplTest {
 
     @Test
     void getAllUsers_noFilter_shouldReturnAllUsers() {
-        UserRequest request = new UserRequest(null, "", "  ","123",1L,"1234567890","Yash","tower 1 maggarptta","Pune");
-
+        UserRequest request = new UserRequest(
+                null,
+                "",
+                "  ",
+                null,
+                "",
+                "",
+                "",
+                null,
+                ApprovalStatus.PENDING
+        );
         when(userRepository.findAll()).thenReturn(mockUsers);
 
         List<User> result = userService.getAllUsers(request);
@@ -420,7 +436,10 @@ class UserServiceImplTest {
 
     @Test
     void getAllUsers_withFilter_shouldSearchUsers() {
-        UserRequest request = new UserRequest("John", null, null,"123",1L,"1234567890","Yash","tower 1 maggarptta","Pune");
+        UserRequest request = new UserRequest("John",
+                null, null, null,
+                "", "", "",
+                null,ApprovalStatus.PENDING);
 
         when(userRepository.searchUsers("John", null, null)).thenReturn(mockUsers);
 
@@ -430,5 +449,22 @@ class UserServiceImplTest {
         verify(userRepository, never()).findAll();
         assertEquals(2, result.size());
     }
+
+
+    @Test
+    void getAllUsers_withoutRequest_shouldReturnAllUsers() {
+        List<User> mockUsers = List.of(
+                new User(),
+                new User()
+        );
+
+        when(userRepository.findAll()).thenReturn(mockUsers);
+
+        List<User> result = userService.getAllUsers();
+
+        verify(userRepository).findAll();
+        assertEquals(2, result.size());
+    }
+
 
 }
