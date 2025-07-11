@@ -1,4 +1,4 @@
-package com.security.api.exception;
+package com.security.api.common.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

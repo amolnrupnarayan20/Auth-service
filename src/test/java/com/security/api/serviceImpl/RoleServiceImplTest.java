@@ -2,8 +2,9 @@ package com.security.api.serviceImpl;
 
 import com.security.api.dtos.request.RoleRequest;
 import com.security.api.entity.Role;
-import com.security.api.exception.DuplicateUserException;
+import com.security.api.common.exception.DuplicateUserException;
 import com.security.api.repository.RoleRepository;
+import com.security.api.service.impl.RoleServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

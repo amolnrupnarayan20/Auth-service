@@ -1,13 +1,13 @@
 package com.security.api.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.security.api.configuration.JWTUtil;
+import com.security.api.security.JWTUtil;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
 import com.security.api.entity.ApprovalStatus;
 import com.security.api.entity.User;
-import com.security.api.filter.JWTAuthFilter;
-import com.security.api.serviceImpl.UserServiceImpl;
+import com.security.api.security.JWTAuthFilter;
+import com.security.api.service.impl.UserServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -16,6 +16,7 @@ public class UserDetailsImpl extends User implements UserDetails {
     private RoleRepository roleRepository;
 
     private String roleName = "USER";
+    private User user = new User();
 
     public UserDetailsImpl(User user, String roleName) {
         this.setId(user.getId());
@@ -25,7 +26,13 @@ public class UserDetailsImpl extends User implements UserDetails {
         this.setLastName(user.getLastName());
         this.setRole(user.getRole());
         this.setStatus(user.getStatus());
+        this.setForcePasswordChange(user.isForcePasswordChange());
         this.roleName = roleName;
+        this.user = user;
+    }
+
+    public User getUser() {
+        return user;
     }
 
     public UserDetailsImpl(){}

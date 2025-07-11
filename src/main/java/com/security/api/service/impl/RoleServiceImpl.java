@@ -1,11 +1,9 @@
-package com.security.api.serviceImpl;
+package com.security.api.service.impl;
 
 import com.security.api.dtos.request.RoleRequest;
 import com.security.api.entity.Role;
-import com.security.api.entity.User;
-import com.security.api.exception.DuplicateUserException;
+import com.security.api.common.exception.DuplicateUserException;
 import com.security.api.repository.RoleRepository;
-import com.security.api.repository.UserRepository;
 import com.security.api.service.RoleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
@@ -16,7 +14,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service

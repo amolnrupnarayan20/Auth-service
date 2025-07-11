@@ -1,4 +1,4 @@
-package com.security.api.aop;
+package com.security.api.common.aop;
 
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;

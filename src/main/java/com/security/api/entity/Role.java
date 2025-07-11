@@ -1,5 +1,6 @@
 package com.security.api.entity;
 
+import com.security.api.common.audit.AuditableEntity;
 import jakarta.persistence.*;
 
 import java.util.ArrayList;
@@ -7,7 +8,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "roles")
-public class Role {
+public class Role extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy =  GenerationType.IDENTITY)

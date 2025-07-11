@@ -1,6 +1,7 @@
-package com.security.api.serviceImpl;
+package com.security.api.service.impl;
 
-import com.security.api.configuration.JWTUtil;
+import com.security.api.dtos.request.ChangePasswordRequest;
+import com.security.api.security.JWTUtil;
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
@@ -8,11 +9,10 @@ import com.security.api.dtos.response.LoginResponse;
 import com.security.api.entity.ApprovalStatus;
 import com.security.api.entity.Role;
 import com.security.api.entity.User;
-import com.security.api.exception.DuplicateUserException;
+import com.security.api.common.exception.DuplicateUserException;
 import com.security.api.repository.RoleRepository;
 import com.security.api.repository.UserRepository;
 import com.security.api.security.UserDetailsImpl;
-import com.security.api.service.RoleService;
 import com.security.api.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
@@ -54,6 +54,7 @@ public class UserServiceImpl implements UserService {
 
         if ("SUPER_ADMIN".equals(currentRole)) {
             user = registerByAuthority(registerUserRequest);
+            user.setForcePasswordChange(true);
             if(user.getStatus().equals(ApprovalStatus.PENDING)){
                 user.setStatus(ApprovalStatus.APPROVED);
             }
@@ -62,6 +63,7 @@ public class UserServiceImpl implements UserService {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             user = registerByAuthority(registerUserRequest);
+            user.setForcePasswordChange(true);
             if(user.getStatus().equals(ApprovalStatus.PENDING)){
                 user.setStatus(ApprovalStatus.APPROVED);
             }
@@ -110,6 +112,7 @@ public class UserServiceImpl implements UserService {
         if (!authentication.isAuthenticated()) {
             throw new BadCredentialsException("Invalid username or password");
         }
+
         if (authentication.isAuthenticated()) {
             Object principal = (UserDetailsImpl) authentication.getPrincipal();
             if (principal instanceof UserDetailsImpl) {
@@ -129,7 +132,7 @@ public class UserServiceImpl implements UserService {
             SecurityContextHolder.getContext().setAuthentication(authentication);
 
         }
-        LoginResponse loginResponse = new LoginResponse(token, userDetails.getFirstName(), userDetails.getLastName(), userDetails.getEmail(), role);
+        LoginResponse loginResponse = new LoginResponse(token, userDetails.getFirstName(), userDetails.getLastName(), userDetails.getEmail(), role, userDetails.isForcePasswordChange());
         return loginResponse;
     }
 
@@ -254,6 +257,27 @@ public class UserServiceImpl implements UserService {
                 request.lastName(),
                 request.email()
         );
+    }
+
+    public void changePassword(ChangePasswordRequest request) {
+        User user = getCurrentUser();
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new BadCredentialsException("Current password is incorrect.");
+        }
+        if (!request.newPassword().equals(request.confirmNewPassword())) {
+            throw new IllegalArgumentException("New password and confirmation do not match.");
+        }
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
+        user.setForcePasswordChange(false);
+        userRepository.save(user);
+    }
+
+    private User getCurrentUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof UserDetailsImpl userDetails) {
+            return userDetails.getUser();
+        }
+        throw new RuntimeException("No authenticated user found");
     }
 
 

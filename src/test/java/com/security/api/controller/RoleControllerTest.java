@@ -1,10 +1,10 @@
 package com.security.api.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.security.api.configuration.JWTUtil;
+import com.security.api.security.JWTUtil;
 import com.security.api.dtos.request.RoleRequest;
 import com.security.api.entity.Role;
-import com.security.api.filter.JWTAuthFilter;
+import com.security.api.security.JWTAuthFilter;
 import com.security.api.service.RoleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

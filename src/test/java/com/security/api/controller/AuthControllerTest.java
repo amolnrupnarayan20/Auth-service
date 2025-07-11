@@ -1,24 +1,23 @@
 package com.security.api.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.security.api.configuration.JWTUtil;
+import com.security.api.security.JWTUtil;
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.response.LoginResponse;
 import com.security.api.entity.ApprovalStatus;
 import com.security.api.entity.Role;
 import com.security.api.entity.User;
-import com.security.api.exception.DuplicateUserException;
-import com.security.api.filter.JWTAuthFilter;
+import com.security.api.common.exception.DuplicateUserException;
+import com.security.api.security.JWTAuthFilter;
 import com.security.api.service.RoleService;
-import com.security.api.serviceImpl.UserServiceImpl;
+import com.security.api.service.impl.UserServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -31,7 +30,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -104,7 +102,7 @@ class AuthControllerTest {
     @Test
     public void handleLoginSuccess() throws Exception {
         LoginUserRequest loginDTO = new LoginUserRequest("test@yash.com", "Tiger@123");
-        LoginResponse response = new LoginResponse("xbdhtffkbvhdfkskk", "test", "demo", "test@gmail.com", "USER");
+        LoginResponse response = new LoginResponse("xbdhtffkbvhdfkskk", "test", "demo", "test@gmail.com", "USER", false);
 
         given(userService.loginUser(loginDTO)).willReturn(response);
 

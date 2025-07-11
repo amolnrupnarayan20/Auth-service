@@ -2,6 +2,7 @@ package com.security.api.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.security.api.common.audit.AuditableEntity;
 import jakarta.persistence.*;
 
 import java.util.List;
@@ -9,7 +10,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "users")
-public class User {
+public class User extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy =  GenerationType.AUTO)
@@ -29,6 +30,17 @@ public class User {
     @JoinColumn(name = "role_id")
     @JsonIgnore
     private Role role;
+
+    @Column(name = "force_password_change")
+    private boolean forcePasswordChange = false;
+
+    public boolean isForcePasswordChange() {
+        return forcePasswordChange;
+    }
+
+    public void setForcePasswordChange(boolean forcePasswordChange) {
+        this.forcePasswordChange = forcePasswordChange;
+    }
 
     @JsonProperty("roleId")
     public Long getRoleId() {

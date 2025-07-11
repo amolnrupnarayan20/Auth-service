@@ -1,4 +1,4 @@
-package com.security.api.exception;
+package com.security.api.common.exception;
 
 public class DuplicateUserException extends RuntimeException {
 

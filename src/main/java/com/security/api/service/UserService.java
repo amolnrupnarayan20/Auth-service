@@ -1,5 +1,6 @@
 package com.security.api.service;
 
+import com.security.api.dtos.request.ChangePasswordRequest;
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
@@ -21,5 +22,6 @@ public interface UserService {
     User getUserById(UUID id);
     User updateUser(UUID id, UserRequest request);
     void deleteUser(UUID id);
+    void changePassword(ChangePasswordRequest request);
 
 }

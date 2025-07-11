@@ -1,4 +1,4 @@
-package com.security.api.configuration;
+package com.security.api.security;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
