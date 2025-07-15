@@ -150,10 +150,13 @@ public class UserServiceImpl implements UserService {
         if ("SUPER_ADMIN".equals(currentRole)) {
             user = updateUserByAuthority(id, request);
         } else if ("ADMIN".equals(currentRole)) {
-            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+            if (request.email().equals(currentUsername)) {
+                user = updateUserByAuthority(id, request);
+            } else if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
+            } else {
+                user = updateUserByAuthority(id, request);
             }
-            user = updateUserByAuthority(id, request);
         } else {
             if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
