@@ -1,5 +1,6 @@
 package com.security.api.service.impl;
 
+import com.security.api.common.constants.RoleConstants;
 import com.security.api.dtos.request.ChangePasswordRequest;
 import com.security.api.security.JWTUtil;
 import com.security.api.dtos.request.LoginUserRequest;
@@ -52,14 +53,14 @@ public class UserServiceImpl implements UserService {
         String currentRole = getCurrentRole();
         String targetRole = getTargetRoleByRoleId(registerUserRequest.roleId()).getName();
 
-        if ("SUPER_ADMIN".equals(currentRole)) {
+        if (RoleConstants.isSuperAdmin(currentRole)) {
             user = registerByAuthority(registerUserRequest);
             user.setForcePasswordChange(true);
             if(user.getStatus().equals(ApprovalStatus.PENDING)){
                 user.setStatus(ApprovalStatus.APPROVED);
             }
-        } else if ("ADMIN".equals(currentRole)) {
-            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+        } else if (RoleConstants.isAdmin(currentRole)) {
+            if (RoleConstants.isPrivilegedRole(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             user = registerByAuthority(registerUserRequest);
@@ -68,7 +69,7 @@ public class UserServiceImpl implements UserService {
                 user.setStatus(ApprovalStatus.APPROVED);
             }
         } else {
-            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+            if (RoleConstants.isPrivilegedRole(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             user = registerByAuthority(registerUserRequest);
@@ -147,18 +148,18 @@ public class UserServiceImpl implements UserService {
         String currentRole = getCurrentRole();
         String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
         String targetRole = getTargetRoleById(id);
-        if ("SUPER_ADMIN".equals(currentRole)) {
+        if (RoleConstants.isSuperAdmin(currentRole)) {
             user = updateUserByAuthority(id, request);
-        } else if ("ADMIN".equals(currentRole)) {
+        } else if (RoleConstants.isAdmin(currentRole)) {
             if (request.email().equals(currentUsername)) {
                 user = updateUserByAuthority(id, request);
-            } else if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+            } else if (RoleConstants.isPrivilegedRole(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             } else {
                 user = updateUserByAuthority(id, request);
             }
         } else {
-            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+            if (RoleConstants.isPrivilegedRole(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             } else if (request.email().equals(currentUsername)) {
                 user = updateUserByAuthority(id, request);
@@ -177,7 +178,7 @@ public class UserServiceImpl implements UserService {
             throw new RuntimeException("You cannot update the email.");
         }
 
-        if (!("SUPER_ADMIN".equals(currentRole) || "ADMIN".equals(currentRole)) &&
+        if (!(RoleConstants.isPrivilegedRole(currentRole)) &&
                 !user.getStatus().equals(request.status())) {
             throw new AccessDeniedException("You are not authorized to approve or disapprove users.");
         }
@@ -199,10 +200,10 @@ public class UserServiceImpl implements UserService {
     public void deleteUser(UUID id) {
         String currentRole = getCurrentRole();
         String targetRole = getTargetRoleById(id);
-        if ("SUPER_ADMIN".equals(currentRole) && !"SUPER_ADMIN".equals(targetRole)) {
+        if (RoleConstants.isSuperAdmin(currentRole) && !RoleConstants.isSuperAdmin(targetRole)) {
             deleteUserByAuthority(id);
-        } else if ("ADMIN".equals(currentRole)) {
-            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+        } else if (RoleConstants.isAdmin(currentRole)) {
+            if (RoleConstants.isPrivilegedRole(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             deleteUserByAuthority(id);
@@ -226,14 +227,14 @@ public class UserServiceImpl implements UserService {
         allUsers.forEach(user -> user.setPassword("**"));
 
         List<User> filteredUsers;
-        if ("SUPER_ADMIN".equals(currentRole)) {
+        if (RoleConstants.isSuperAdmin(currentRole)) {
             filteredUsers = allUsers;
-        } else if ("ADMIN".equals(currentRole)) {
+        } else if (RoleConstants.isAdmin(currentRole)) {
             filteredUsers = allUsers.stream()
                     .filter(user -> {
                         String targetRole = getTargetRoleByRoleId(user.getRole().getId()).getName();
                         return user.getEmail().equalsIgnoreCase(currentUsername) ||
-                                (!"ADMIN".equalsIgnoreCase(targetRole) && !"SUPER_ADMIN".equalsIgnoreCase(targetRole));
+                                (!RoleConstants.isAdmin(targetRole) && !RoleConstants.isSuperAdmin(targetRole));
                     })
                     .collect(Collectors.toList());
         } else {

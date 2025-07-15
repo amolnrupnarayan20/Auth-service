@@ -1,5 +1,6 @@
 package com.security.api.service.impl;
 
+import com.security.api.common.constants.RoleConstants;
 import com.security.api.dtos.request.RoleRequest;
 import com.security.api.entity.Role;
 import com.security.api.common.exception.DuplicateUserException;
@@ -27,15 +28,15 @@ public class RoleServiceImpl implements RoleService {
         Role role;
         String currentRole = getCurrentRole();
         String targetRole = request.name();
-        if ("SUPER_ADMIN".equals(currentRole) && !"SUPER_ADMIN".equals(targetRole)) {
+        if (RoleConstants.isSuperAdmin(currentRole) && !RoleConstants.isSuperAdmin(targetRole)) {
             role = createRoleByAuthority(request);
-        } else if ("ADMIN".equals(currentRole)) {
-            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+        } else if (RoleConstants.isAdmin(currentRole)) {
+            if (RoleConstants.isPrivilegedRole(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             role = createRoleByAuthority(request);
         } else {
-            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+            if (RoleConstants.isPrivilegedRole(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             role = createRoleByAuthority(request);
@@ -62,13 +63,13 @@ public class RoleServiceImpl implements RoleService {
         String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
         List<Role> allRoles = roleRepository.findAll();
         List<Role> filteredRoles;
-        if ("SUPER_ADMIN".equals(currentRole)) {
+        if (RoleConstants.isSuperAdmin(currentRole)) {
             filteredRoles = allRoles;
         } else {
             filteredRoles = allRoles.stream()
                     .filter(role -> {
                         String targetRole = role.getName();
-                        return !"ADMIN".equalsIgnoreCase(targetRole) && !"SUPER_ADMIN".equalsIgnoreCase(targetRole);
+                        return !RoleConstants.isAdmin(targetRole) && !RoleConstants.isSuperAdmin(targetRole);
                     })
                     .collect(Collectors.toList());        }
         return filteredRoles;
@@ -89,10 +90,10 @@ public class RoleServiceImpl implements RoleService {
         if (existingRole.isPresent() && existingRole.get().getId() != id) {
             throw new IllegalArgumentException("Role name '" + targetRole + "' is already in use.");
         }
-        if ("SUPER_ADMIN".equals(currentRole) && !"SUPER_ADMIN".equals(targetRole)) {
+        if (RoleConstants.isSuperAdmin(currentRole) && !RoleConstants.isSuperAdmin(targetRole)) {
             role = updateRoleByAuthority(id, request);
-        } else if ("ADMIN".equals(currentRole)) {
-            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+        } else if (RoleConstants.isAdmin(currentRole)) {
+            if (RoleConstants.isPrivilegedRole(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             role = updateRoleByAuthority(id, request);
@@ -116,10 +117,10 @@ public class RoleServiceImpl implements RoleService {
     public void deleteRole(long id) {
         String currentRole = getCurrentRole();
         String targetRole = getTargetRoleById(id);
-        if ("SUPER_ADMIN".equals(currentRole) && !"SUPER_ADMIN".equals(targetRole)) {
+        if (RoleConstants.isSuperAdmin(currentRole) && !RoleConstants.isSuperAdmin(targetRole)) {
             deleteRoleByAuthority(id);
-        } else if ("ADMIN".equals(currentRole)) {
-            if ("SUPER_ADMIN".equals(targetRole) || "ADMIN".equals(targetRole)) {
+        } else if (RoleConstants.isAdmin(currentRole)) {
+            if (RoleConstants.isPrivilegedRole(targetRole)) {
                 throw new AccessDeniedException("You are not authorized to access this resource.");
             }
             deleteRoleByAuthority(id);
