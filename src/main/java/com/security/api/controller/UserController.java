@@ -3,6 +3,7 @@ package com.security.api.controller;
 import com.security.api.dtos.request.ChangePasswordRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
+import com.security.api.dtos.response.ApiResponse;
 import com.security.api.entity.User;
 import com.security.api.service.UserService;
 import jakarta.validation.Valid;
@@ -13,7 +14,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -32,9 +35,11 @@ public class UserController {
 
     // Update user
     @PutMapping("/update/{id}")
-    public ResponseEntity<User> updateUser(@PathVariable UUID id,@Valid @RequestBody UserRequest updateUserRequest) {
-        User updatedUser = userService.updateUser(id, updateUserRequest);
-        return ResponseEntity.ok(updatedUser);
+    public ResponseEntity<?> updateUser(@PathVariable UUID id,@Valid @RequestBody UserRequest updateUserRequest) {
+        userService.updateUser(id, updateUserRequest);
+        ApiResponse<Void> response = new ApiResponse<>(true,
+                "User updated successfully!", null);
+        return ResponseEntity.ok(response);
     }
 
     // Read all users
