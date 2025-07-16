@@ -1,6 +1,7 @@
 package com.security.api.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.security.api.dtos.request.ChangePasswordRequest;
 import com.security.api.security.JWTUtil;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
@@ -14,7 +15,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.client.RequestMatcher;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
@@ -24,8 +29,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -181,6 +185,19 @@ class UserControllerTest {
                         .header("Authorization", adminToken))
                 .andExpect(status().isNoContent());
     }
+    @Test
+    void shouldThrowAccessDeniedExceptionOnDeleteUser() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        doThrow(new AccessDeniedException("You do not have permission to delete this user"))
+                .when(userService).deleteUser(userId);
+
+        mockMvc.perform(delete("/api/v1/user/delete/{id}", userId)
+                        .header("Authorization", adminToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("Forbidden"))
+                .andExpect(jsonPath("$.message").value("You do not have permission to delete this user"));
+    }
 
     @Test
     void GetAllByFirstNameFilter() throws Exception {
@@ -304,5 +321,44 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.length()").value(2));
     }
 
+    @Test
+    void testChangePasswordSuccess() throws Exception {
+        ChangePasswordRequest request = new ChangePasswordRequest("CurrentPass", "newPass@123","newPass@123");
 
+        doNothing().when(userService).changePassword(any(ChangePasswordRequest.class));
+
+        mockMvc.perform(post("/api/v1/user/change-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(content().string("Password changed successfully."));
+    }
+
+    @Test
+    void testChangePasswordBadCredentials() throws Exception {
+        ChangePasswordRequest request = new ChangePasswordRequest("WrongPass@123", "newPass@123","newPass@123");
+
+        doThrow(new BadCredentialsException("Current password is incorrect.")).when(userService).changePassword(any(ChangePasswordRequest.class));
+
+        mockMvc.perform(post("/api/v1/user/change-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("Current password is incorrect."));
+    }
+
+    @Test
+    void testChangePasswordInvalidArgument() throws Exception {
+        ChangePasswordRequest request = new ChangePasswordRequest("CurrentPass@123", "New@123456", "New@1233434");
+
+        doThrow(new IllegalArgumentException("New password and confirmation do not match."))
+                .when(userService).changePassword(any(ChangePasswordRequest.class));
+
+        mockMvc.perform(post("/api/v1/user/change-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("New password and confirmation do not match."));
+
+    }
 }

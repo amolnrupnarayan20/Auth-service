@@ -25,7 +25,7 @@ public record RegisterUserRequest(
         @Size(min = 8, max = 64, message = "Password must be between 8 and 64 characters")
         @Pattern(
                 regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]+$",
-                message = "Password must include upper & lowercase letters, a digit, and a special character"
+                message = "Password must have uppercase, lowercase, number, and special character"
         )
         String password,
 

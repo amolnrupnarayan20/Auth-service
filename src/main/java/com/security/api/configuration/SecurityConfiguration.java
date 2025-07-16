@@ -61,13 +61,16 @@ public class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers("/v3/api-docs/**","/swagger-ui/**","/swagger-ui.html")
                         .permitAll()
+                        .requestMatchers("/actuator/health","/actuator/info")
+                        .permitAll()
+                        .requestMatchers("/actuator/**")
+                        .authenticated()
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
 
     }
-
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {

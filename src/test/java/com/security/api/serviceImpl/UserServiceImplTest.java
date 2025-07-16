@@ -1,5 +1,6 @@
 package com.security.api.serviceImpl;
 
+import com.security.api.dtos.request.ChangePasswordRequest;
 import com.security.api.security.JWTUtil;
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
@@ -28,6 +29,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -38,7 +40,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.*;
 import java.util.stream.Stream;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -267,6 +268,7 @@ class UserServiceImplTest {
         roleIdToName.forEach((id, name) ->
                 when(roleRepository.findById(id)).thenReturn(Optional.of(new Role(id, name, "desc"))));
 
+        when(roleRepository.findById(78L)).thenThrow(new IllegalArgumentException("Invalid role ID"));
         UserRequest dummyRequest = new UserRequest(null, null, null, null, null, "", "", null, ApprovalStatus.APPROVED);
 
         List<User> result = userService.getAllUsers(dummyRequest);
@@ -323,9 +325,25 @@ class UserServiceImplTest {
         when(jwtUtil.generateToken("johncena@gmail.com", "ADMIN")).thenReturn("mocked-jwt-token");
 
         LoginResponse loginResponse = userService.loginUser(loginUserRequest);
-
-        System.out.println(loginResponse);
         assertNotNull(loginResponse);
+        when(authentication.getPrincipal()).thenReturn("unexpectedPrincipal");
+
+       assertThrows(RuntimeException.class, () -> {
+            userService.loginUser(loginUserRequest);
+        });
+       //assertEquals("Unexpected principal typ",exx.getMessage());
+
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(false);
+        assertThrows(BadCredentialsException.class, () -> {
+            userService.loginUser(loginUserRequest);
+        });
+
+        userDetails.setStatus(ApprovalStatus.PENDING);
+        assertThrows(RuntimeException.class, () -> {
+            userService.loginUser(loginUserRequest);
+        });
 
     }
 
@@ -451,7 +469,6 @@ class UserServiceImplTest {
                 new User(),
                 new User()
         );
-
         when(userRepository.findAll()).thenReturn(mockUsers);
 
         List<User> result = userService.getAllUsers();
@@ -460,5 +477,63 @@ class UserServiceImplTest {
         assertEquals(2, result.size());
     }
 
+    private void mockSecurityContextWithUser(User user) {
+        UserDetailsImpl userDetails = mock(UserDetailsImpl.class);
+        when(userDetails.getUser()).thenReturn(user);
 
+        Authentication auth = mock(Authentication.class);
+        when(auth.getPrincipal()).thenReturn(userDetails);
+
+        SecurityContext context = mock(SecurityContext.class);
+        when(context.getAuthentication()).thenReturn(auth);
+
+        SecurityContextHolder.setContext(context);
+    }
+    @ParameterizedTest
+    @MethodSource("providePasswordChangeScenarios")
+    void changePassword_tests(String scenario, String currentPassword, String newPassword, String confirmPassword,
+                              String storedPassword, boolean matchesCurrent, boolean expectSuccess, String expectedMessage) {
+        User user = buildUser(UUID.randomUUID(), "John", "Cena", "johncena@gmail.com", "123", "1234567890", "Yash", "tower 1 maggarptta", "Pune", new Role(1L, "ADMIN", "desc"));
+        user.setPassword(storedPassword);
+        mockSecurityContextWithUser(user);
+
+
+        when(passwordEncoder.matches(currentPassword, storedPassword)).thenReturn(matchesCurrent);
+        if (expectSuccess) {
+            when(passwordEncoder.encode(newPassword)).thenReturn("encodedNewPassword");
+            when(userRepository.save(user)).thenReturn(user);
+        }
+
+        ChangePasswordRequest request = new ChangePasswordRequest(currentPassword, newPassword, confirmPassword);
+
+        if (!expectSuccess) {
+            Exception ex = assertThrows(Exception.class, () -> userService.changePassword(request));
+            assertEquals(expectedMessage, ex.getMessage());
+            verify(userRepository, never()).save(any());
+        } else {
+            userService.changePassword(request);
+            assertEquals("encodedNewPassword", user.getPassword());
+            assertFalse(user.isForcePasswordChange());
+            verify(userRepository).save(user);
+        }
+    }
+
+    private static Stream<Arguments> providePasswordChangeScenarios() {
+        return Stream.of(
+                Arguments.of("Valid change", "123", "NewPass@1", "NewPass@1", "encoded:123", true, true, null),
+                Arguments.of("Wrong current password", "wrong", "NewPass@1", "NewPass@1", "encoded:123", false, false, "Current password is incorrect."),
+                Arguments.of("Mismatched confirm", "123", "NewPass@1", "Mismatch@1", "encoded:123", true, false, "New password and confirmation do not match.")
+        );
+    }
+
+    @Test
+    void changePassword_noAuth_shouldFail() {
+        ChangePasswordRequest request = new ChangePasswordRequest("old", "Password@1", "Password@1");
+        SecurityContextHolder.clearContext();
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> userService.changePassword(request));
+        assertEquals("No authenticated user found", ex.getMessage());
+    }
 }
+

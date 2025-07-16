@@ -96,7 +96,7 @@ class AuthControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.firstName").value("First name must start with a letter and contain only letters or digits (max 50 characters)"))
                 .andExpect(jsonPath("$.lastName").value("Last name must start with a letter and contain only letters or digits (max 50 characters)"))
-                .andExpect(jsonPath("$.password").value("Password must include upper & lowercase letters, a digit, and a special character"));
+                .andExpect(jsonPath("$.password").value("Password must have uppercase, lowercase, number, and special character"));
     }
 
     @Test
