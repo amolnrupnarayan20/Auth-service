@@ -5,6 +5,7 @@ import com.security.api.entity.Role;
 import com.security.api.service.RoleService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +23,7 @@ public class RoleController {
     @PostMapping("/save")
     public ResponseEntity<Role> saveRole(@Valid @RequestBody RoleRequest  request) {
         Role role = roleService.createRole(request);
-        return ResponseEntity.status(201).body(role);
+        return ResponseEntity.status(HttpStatus.CREATED).body(role);
     }
 
     // Update Role

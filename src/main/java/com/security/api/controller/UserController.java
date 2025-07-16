@@ -27,7 +27,7 @@ public class UserController {
     @PostMapping("/save")
     public ResponseEntity<User> saveUser(@Valid @RequestBody RegisterUserRequest  saveUserRequest) {
         User user = userService.registerUser(saveUserRequest);
-        return ResponseEntity.status(201).body(user);
+        return ResponseEntity.status(HttpStatus.CREATED).body(user);
     }
 
     // Update user

@@ -22,8 +22,4 @@ public final class RoleConstants {
     public static boolean isAdmin(String role) {
         return RoleConstants.ADMIN.equals(role);
     }
-
-    public static void denyAccess() throws AccessDeniedException {
-        throw new AccessDeniedException("You are not authorized to access this resource.");
-    }
 }

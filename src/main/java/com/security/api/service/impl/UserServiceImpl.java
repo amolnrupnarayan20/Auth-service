@@ -83,12 +83,10 @@ public class UserServiceImpl implements UserService {
     }
 
     public User registerByAuthority(RegisterUserRequest registerUserRequest) {
-        if (userRepository != null) {
             Optional<User> opt = userRepository.findByEmail(registerUserRequest.email());
             if (opt.isPresent()) {
                 throw new DuplicateUserException("User is already present with given mail id.");
             }
-        }
         User user = new User();
         user.setFirstName(registerUserRequest.firstName());
         user.setLastName(registerUserRequest.lastName());
