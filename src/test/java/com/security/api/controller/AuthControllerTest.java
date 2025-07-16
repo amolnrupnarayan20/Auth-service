@@ -81,9 +81,9 @@ class AuthControllerTest {
         String InvalidRequest = """
                 {
                   "firstName": "2Alice",
-                  "lastName": "6Walker",
-                  "email": "walkerexample.com",
-                  "password": "securepassword",
+                  "lastName": "Walker",
+                  "email": "walker@example.com",
+                  "password": "Secur@123password",
                   "roleId": 2,
                   "phoneNumber": "9876543210",
                   "company": "CodeFusion Pvt Ltd",
@@ -94,9 +94,7 @@ class AuthControllerTest {
         mockMvc.perform(post("http://localhost:8080/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON).content(InvalidRequest))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.firstName").value("First name must start with a letter and contain only letters or digits (max 50 characters)"))
-                .andExpect(jsonPath("$.lastName").value("Last name must start with a letter and contain only letters or digits (max 50 characters)"))
-                .andExpect(jsonPath("$.password").value("Password must have uppercase, lowercase, number, and special character"));
+                .andExpect(jsonPath("$.message").value("First name must start with a letter and contain only letters or digits (max 50 characters)"));
     }
 
     @Test

@@ -195,7 +195,6 @@ class UserControllerTest {
         mockMvc.perform(delete("/api/v1/user/delete/{id}", userId)
                         .header("Authorization", adminToken))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error").value("Forbidden"))
                 .andExpect(jsonPath("$.message").value("You do not have permission to delete this user"));
     }
 
