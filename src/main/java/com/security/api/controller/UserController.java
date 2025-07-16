@@ -28,9 +28,11 @@ public class UserController {
 
     // Create new user
     @PostMapping("/save")
-    public ResponseEntity<User> saveUser(@Valid @RequestBody RegisterUserRequest  saveUserRequest) {
+    public ResponseEntity<ApiResponse> saveUser(@Valid @RequestBody RegisterUserRequest  saveUserRequest) {
         User user = userService.registerUser(saveUserRequest);
-        return ResponseEntity.status(HttpStatus.CREATED).body(user);
+        ApiResponse<Void> response = new ApiResponse<>(true,
+                "User saved successfully!", null);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     // Update user
@@ -57,9 +59,11 @@ public class UserController {
 
     // Delete user
     @DeleteMapping("delete/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse> deleteUser(@PathVariable UUID id) {
         userService.deleteUser(id);
-        return ResponseEntity.noContent().build();
+        ApiResponse<Void> response = new ApiResponse<>(true,
+                "User deleted successfully!", null);
+        return ResponseEntity.ok(response);
     }
 
     // Change password

@@ -33,10 +33,10 @@ public class RoleController {
 
     // Update Role
     @PutMapping("/update/{id}")
-    public ResponseEntity<?> updateRole(@PathVariable long id,@Valid @RequestBody RoleRequest request) {
+    public ResponseEntity<ApiResponse> updateRole(@PathVariable long id,@Valid @RequestBody RoleRequest request) {
         roleService.updateRole(id, request);
         ApiResponse<Void> response = new ApiResponse<>(true,
-                "Role saved successfully!", null);
+                "Role updated successfully!", null);
         return ResponseEntity.ok(response);
     }
 
@@ -54,9 +54,11 @@ public class RoleController {
 
     // Delete Role
     @DeleteMapping("delete/{id}")
-    public ResponseEntity<Void> deleteRole(@PathVariable long id) {
+    public ResponseEntity<ApiResponse> deleteRole(@PathVariable long id) {
         roleService.deleteRole(id);
-        return ResponseEntity.noContent().build();
+        ApiResponse<Void> response = new ApiResponse<>(true,
+                "Role deleted successfully!", null);
+        return ResponseEntity.ok(response);
     }
 
 }
