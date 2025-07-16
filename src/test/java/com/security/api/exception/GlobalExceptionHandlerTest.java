@@ -1,6 +1,7 @@
 package com.security.api.exception;
 
 import com.security.api.common.exception.GlobalExceptionHandler;
+import com.security.api.dtos.response.ErrorResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
@@ -18,10 +19,11 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<?> response = handler.handleGeneric(ex);
 
         assertEquals(500, response.getStatusCodeValue());
-        Map<String, Object> body = (Map<String, Object>) response.getBody();
-        assertNotNull(body.get("timestamp"));
-        assertEquals("Simulated error", body.get("message"));
+
+        ErrorResponse body = (ErrorResponse) response.getBody();
+        assertEquals("Simulated error", body.message());
     }
+
 
 
 

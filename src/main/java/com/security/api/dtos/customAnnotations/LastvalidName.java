@@ -22,7 +22,7 @@ import static java.lang.annotation.ElementType.PARAMETER;
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = {})
 public @interface LastvalidName {
-    String message() default "Last name must start with a letter and contain only letters or digits (max 50 characters)";
+    String message() default "{last.name.invalid}";
     Class<?>[] groups() default {};
     Class<? extends Payload>[] payload() default {};
 }
