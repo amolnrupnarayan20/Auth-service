@@ -1,5 +1,6 @@
 package com.security.api.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.security.api.common.audit.AuditableEntity;
 import jakarta.persistence.*;
 
@@ -15,6 +16,28 @@ public class Role extends AuditableEntity {
     private Long id;
     private String name;
     private String description;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "group_id")
+    private Group group;
+
+    public Group getGroup() {
+        return group;
+    }
+
+    public void setGroup(Group group) {
+        this.group = group;
+    }
+
+    @JsonProperty("groupName")
+    public String getGroupName() {
+        return group != null ? group.getName() : null;
+    }
+
+    @JsonProperty("groupId")
+    public Long getGroupId() {
+        return group != null ? group.getId() : null;
+    }
 
     @OneToMany(mappedBy = "role", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<User> users = new ArrayList<>();

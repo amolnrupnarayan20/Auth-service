@@ -2,8 +2,11 @@ package com.security.api.service.impl;
 
 import com.security.api.common.constants.RoleConstants;
 import com.security.api.dtos.request.RoleRequest;
+import com.security.api.dtos.response.RoleResponse;
+import com.security.api.entity.Group;
 import com.security.api.entity.Role;
 import com.security.api.common.exception.DuplicateUserException;
+import com.security.api.repository.GroupRepository;
 import com.security.api.repository.RoleRepository;
 import com.security.api.service.RoleService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +25,9 @@ public class RoleServiceImpl implements RoleService {
 
     @Autowired
     private RoleRepository roleRepository;
+
+    @Autowired
+    private GroupRepository groupRepository;
 
     @Override
     public Role createRole(RoleRequest request) {
@@ -51,14 +57,16 @@ public class RoleServiceImpl implements RoleService {
                 throw new DuplicateUserException("Role is already present.");
             }
         }
+        Group group = groupRepository.findById(request.groupId()).orElseThrow();
         Role role = new Role();
         role.setName(request.name());
         role.setDescription(request.description());
+        role.setGroup(group);
         return roleRepository.save(role);
     }
 
     @Override
-    public List<Role> getAllRole() {
+    public List<RoleResponse> getAllRole() {
         String currentRole = getCurrentRole();
         String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
         List<Role> allRoles = roleRepository.findAll();
@@ -72,7 +80,16 @@ public class RoleServiceImpl implements RoleService {
                         return !RoleConstants.isAdmin(targetRole) && !RoleConstants.isSuperAdmin(targetRole);
                     })
                     .collect(Collectors.toList());        }
-        return filteredRoles;
+        return filteredRoles.stream()
+                .map(role -> new RoleResponse(
+                        role.getId(),
+                        role.getName(),
+                        role.getDescription(),
+                        role.getGroupId(),
+                        role.getGroupName()
+                ))
+                .collect(Collectors.toList());
+//        return filteredRoles;
     }
 
     @Override

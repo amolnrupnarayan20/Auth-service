@@ -1,0 +1,92 @@
+package com.security.api.service.impl;
+
+
+import com.security.api.common.constants.RoleConstants;
+import com.security.api.common.exception.DuplicateUserException;
+import com.security.api.dtos.request.GroupRequest;
+import com.security.api.entity.Group;
+import com.security.api.repository.GroupRepository;
+import com.security.api.repository.RoleRepository;
+import com.security.api.service.GroupService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class GroupServiceImpl implements GroupService {
+
+    @Autowired
+    private GroupRepository groupRepository;
+
+    @Override
+    public Group createGroup(GroupRequest request) {
+        String currentRole = getCurrentRole();
+        if (RoleConstants.isSuperAdmin(currentRole)) {
+            Optional<Group> opt = groupRepository.findByName(request.name());
+            if (opt.isPresent()) {
+                throw new DuplicateUserException("Group is already present.");
+            }
+            Group group = new Group();
+            group.setName(request.name());
+            group.setDescription(request.description());
+            return groupRepository.save(group);
+        }
+        return null;
+    }
+
+    @Override
+    public List<Group> getAllGroup() {
+        String currentRole = getCurrentRole();
+        if (RoleConstants.isSuperAdmin(currentRole)) {
+            return groupRepository.findAll();
+        }
+        return List.of();
+    }
+
+    @Override
+    public Group getGroupById(long id) {
+        return groupRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Group not found with ID: " + id));
+    }
+
+    @Override
+    public Group updateGroup(long id, GroupRequest request) {
+        String currentRole = getCurrentRole();
+        if (RoleConstants.isSuperAdmin(currentRole)) {
+            Group group = groupRepository.findById(id)
+                    .orElseThrow(() -> new RuntimeException("Group not found with ID: " + id));
+
+            group.setName(request.name());
+            group.setDescription(request.description());
+
+            return groupRepository.save(group);
+        }
+        return null;
+    }
+
+    @Override
+    public void deleteGroup(long id) {
+        String currentRole = getCurrentRole();
+        if (RoleConstants.isSuperAdmin(currentRole)) {
+            if (!groupRepository.existsById(id)) {
+                throw new RuntimeException("Cannot delete. Group not found with ID: " + id);
+            }
+            groupRepository.deleteById(id);
+        }
+    }
+
+    public static String getCurrentRole() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String currentRole = auth.getAuthorities().stream()
+                .findFirst()
+                .map(GrantedAuthority::getAuthority)
+                .orElse("NO_ROLE");
+        return currentRole;
+    }
+}
+

@@ -14,6 +14,9 @@ public record RoleRequest(
 
         @NotNull(message="Description is required")
         @NotBlank(message = "Description cannot be blank")
-        String description
+        String description,
+
+        @NotNull(message = "Group Id cannot be blank or empty")
+        Long groupId
 ) {
 }
