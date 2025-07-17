@@ -1,5 +1,6 @@
 package com.security.api.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.security.api.common.audit.AuditableEntity;
 import jakarta.persistence.*;
@@ -18,6 +19,7 @@ public class Role extends AuditableEntity {
     private String description;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
     @JoinColumn(name = "group_id")
     private Group group;
 

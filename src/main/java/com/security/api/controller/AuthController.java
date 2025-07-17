@@ -3,7 +3,6 @@ package com.security.api.controller;
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.response.LoginResponse;
-import com.security.api.dtos.response.RoleResponse;
 import com.security.api.entity.Role;
 import com.security.api.entity.User;
 import com.security.api.service.RoleService;
@@ -44,7 +43,7 @@ public class AuthController {
 
     // Read all Roles
     @GetMapping("/getRoles")
-    public ResponseEntity<List<RoleResponse>> getAllRoles() {
+    public ResponseEntity<List<Role>> getAllRoles() {
         return ResponseEntity.ok(roleService.getAllRole());
     }
 

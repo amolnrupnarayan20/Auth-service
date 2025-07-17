@@ -2,7 +2,6 @@ package com.security.api.controller;
 
 import com.security.api.dtos.request.RoleRequest;
 import com.security.api.dtos.response.ApiResponse;
-import com.security.api.dtos.response.RoleResponse;
 import com.security.api.entity.Role;
 import com.security.api.service.RoleService;
 import jakarta.validation.Valid;
@@ -43,7 +42,7 @@ public class RoleController {
 
     // Read all Roles
     @GetMapping("/get")
-    public ResponseEntity<List<RoleResponse>> getAllRoles() {
+    public ResponseEntity<List<Role>> getAllRoles() {
         return ResponseEntity.ok(roleService.getAllRole());
     }
 

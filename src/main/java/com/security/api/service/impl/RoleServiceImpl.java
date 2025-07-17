@@ -2,7 +2,6 @@ package com.security.api.service.impl;
 
 import com.security.api.common.constants.RoleConstants;
 import com.security.api.dtos.request.RoleRequest;
-import com.security.api.dtos.response.RoleResponse;
 import com.security.api.entity.Group;
 import com.security.api.entity.Role;
 import com.security.api.common.exception.DuplicateUserException;
@@ -66,7 +65,7 @@ public class RoleServiceImpl implements RoleService {
     }
 
     @Override
-    public List<RoleResponse> getAllRole() {
+    public List<Role> getAllRole() {
         String currentRole = getCurrentRole();
         String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
         List<Role> allRoles = roleRepository.findAll();
@@ -80,16 +79,8 @@ public class RoleServiceImpl implements RoleService {
                         return !RoleConstants.isAdmin(targetRole) && !RoleConstants.isSuperAdmin(targetRole);
                     })
                     .collect(Collectors.toList());        }
-        return filteredRoles.stream()
-                .map(role -> new RoleResponse(
-                        role.getId(),
-                        role.getName(),
-                        role.getDescription(),
-                        role.getGroupId(),
-                        role.getGroupName()
-                ))
-                .collect(Collectors.toList());
-//        return filteredRoles;
+
+        return filteredRoles;
     }
 
     @Override
