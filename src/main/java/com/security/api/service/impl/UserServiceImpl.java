@@ -266,6 +266,9 @@ public class UserServiceImpl implements UserService {
         if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
             throw new BadCredentialsException("Current password is incorrect.");
         }
+        if (request.currentPassword().equals(request.newPassword())) {
+            throw new IllegalArgumentException("Current and new passwords cannot be the same.");
+        }
         if (!request.newPassword().equals(request.confirmNewPassword())) {
             throw new IllegalArgumentException("New password and confirmation do not match.");
         }
