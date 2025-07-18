@@ -93,7 +93,11 @@ public class UserServiceImpl implements UserService {
         user.setEmail(registerUserRequest.email());
         user.setPassword(passwordEncoder.encode(registerUserRequest.password()));
         user.setRole(getTargetRoleByRoleId(registerUserRequest.roleId()));
-
+        if(registerUserRequest.groupId() == null){
+            user.setGroupId(getTargetRoleByRoleId(registerUserRequest.roleId()).getGroup().getId());
+        } else {
+            user.setGroupId(registerUserRequest.groupId());
+        }
         user.setPhoneNumber(registerUserRequest.phoneNumber());
         user.setCompany(registerUserRequest.company());
         user.setAddress(registerUserRequest.address());
@@ -224,6 +228,11 @@ public class UserServiceImpl implements UserService {
         List<User> allUsers = getAllUsersAuthority(request);
         allUsers.forEach(user -> user.setPassword("**"));
 
+        Optional<Role> roleCurrentUser = roleRepository.findByName(currentRole);
+        if (roleCurrentUser.isEmpty()) {
+            throw new IllegalStateException("Role not found for name: " + currentRole);
+        }
+        Long groupIdCurrent = roleCurrentUser.get().getGroupId();
         List<User> filteredUsers;
         if (RoleConstants.isSuperAdmin(currentRole)) {
             filteredUsers = allUsers;
@@ -234,6 +243,9 @@ public class UserServiceImpl implements UserService {
                         return user.getEmail().equalsIgnoreCase(currentUsername) ||
                                 (!RoleConstants.isAdmin(targetRole) && !RoleConstants.isSuperAdmin(targetRole));
                     })
+                    .collect(Collectors.toList());
+            filteredUsers = filteredUsers.stream()
+                    .filter(user -> groupIdCurrent.equals(user.getGroupId()))
                     .collect(Collectors.toList());
         } else {
             filteredUsers = allUsers.stream()

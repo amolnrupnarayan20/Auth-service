@@ -31,11 +31,6 @@ public class Role extends AuditableEntity {
         this.group = group;
     }
 
-    @JsonProperty("groupName")
-    public String getGroupName() {
-        return group != null ? group.getName() : null;
-    }
-
     @JsonProperty("groupId")
     public Long getGroupId() {
         return group != null ? group.getId() : null;

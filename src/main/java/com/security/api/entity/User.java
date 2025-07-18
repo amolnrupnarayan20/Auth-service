@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.security.api.common.audit.AuditableEntity;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 import java.util.UUID;
@@ -30,6 +31,17 @@ public class User extends AuditableEntity {
     @JoinColumn(name = "role_id")
     @JsonIgnore
     private Role role;
+
+    @Column(name = "group_id")
+    private Long groupId;
+
+    public void setGroupId(Long groupId) {
+        this.groupId = groupId;
+    }
+
+    public Long getGroupId() {
+        return groupId;
+    }
 
     @Column(name = "force_password_change")
     private boolean forcePasswordChange = false;

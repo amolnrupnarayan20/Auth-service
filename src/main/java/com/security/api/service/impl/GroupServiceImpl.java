@@ -9,6 +9,7 @@ import com.security.api.repository.GroupRepository;
 import com.security.api.repository.RoleRepository;
 import com.security.api.service.GroupService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -35,17 +36,14 @@ public class GroupServiceImpl implements GroupService {
             group.setName(request.name());
             group.setDescription(request.description());
             return groupRepository.save(group);
+        } else {
+            throw new AccessDeniedException("You are not authorized to access this resource.");
         }
-        return null;
     }
 
     @Override
     public List<Group> getAllGroup() {
-        String currentRole = getCurrentRole();
-        if (RoleConstants.isSuperAdmin(currentRole)) {
             return groupRepository.findAll();
-        }
-        return List.of();
     }
 
     @Override
@@ -65,8 +63,9 @@ public class GroupServiceImpl implements GroupService {
             group.setDescription(request.description());
 
             return groupRepository.save(group);
+        } else {
+            throw new AccessDeniedException("You are not authorized to access this resource.");
         }
-        return null;
     }
 
     @Override
@@ -77,6 +76,8 @@ public class GroupServiceImpl implements GroupService {
                 throw new RuntimeException("Cannot delete. Group not found with ID: " + id);
             }
             groupRepository.deleteById(id);
+        } else {
+            throw new AccessDeniedException("You are not authorized to access this resource.");
         }
     }
 

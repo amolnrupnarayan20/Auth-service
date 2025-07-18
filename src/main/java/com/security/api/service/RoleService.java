@@ -11,5 +11,5 @@ public interface RoleService {
     Role getRoleById(long id);
     Role updateRole(long id, RoleRequest request);
     void deleteRole(long id);
-
+    List<Role> getRolesByGroupId(Long groupId);
 }

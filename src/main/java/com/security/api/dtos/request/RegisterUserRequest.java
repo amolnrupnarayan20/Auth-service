@@ -32,6 +32,8 @@ public record RegisterUserRequest(
         @NotNull(message = "Role Id cannot be blank or empty")
         Long roleId,
 
+        Long groupId,
+
         @Pattern(
                 regexp = "^[0-9]{10}$",
                 message = "Must be a valid 10-digit mobile number"

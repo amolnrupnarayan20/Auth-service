@@ -50,17 +50,25 @@ public class RoleServiceImpl implements RoleService {
     }
 
     public Role createRoleByAuthority(RoleRequest request) {
-        if(roleRepository !=null) {
-            Optional<Role> opt= roleRepository.findByName(request.name());
-            if(opt.isPresent()) {
-                throw new DuplicateUserException("Role is already present.");
-            }
+        Optional<Role> opt = roleRepository.findByName(request.name());
+        if (opt.isPresent()) {
+            throw new DuplicateUserException("Role is already present.");
         }
-        Group group = groupRepository.findById(request.groupId()).orElseThrow();
+        String currentRole = getCurrentRole();
+        Optional<Role> roleCurrentUser = roleRepository.findByName(currentRole);
+        if (roleCurrentUser.isEmpty()) {
+            throw new IllegalStateException("Role not found for name: " + currentRole);
+        }
+
         Role role = new Role();
+        if (request.groupId() == null) {
+            role.setGroup(roleCurrentUser.get().getGroup());
+        } else {
+            Group group = groupRepository.findById(request.groupId()).orElseThrow();
+            role.setGroup(group);
+        }
         role.setName(request.name());
         role.setDescription(request.description());
-        role.setGroup(group);
         return roleRepository.save(role);
     }
 
@@ -70,6 +78,16 @@ public class RoleServiceImpl implements RoleService {
         String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
         List<Role> allRoles = roleRepository.findAll();
         List<Role> filteredRoles;
+        Long groupIdCurrent;
+        if (currentRole != null && currentRole != "ROLE_ANONYMOUS") {
+            Optional<Role> roleCurrentUser = roleRepository.findByName(currentRole);
+            if (roleCurrentUser.isEmpty()) {
+                throw new IllegalStateException("Role not found for name: " + currentRole);
+            }
+            groupIdCurrent = roleCurrentUser.get().getGroupId();
+        } else {
+            groupIdCurrent = null;
+        }
         if (RoleConstants.isSuperAdmin(currentRole)) {
             filteredRoles = allRoles;
         } else {
@@ -78,7 +96,13 @@ public class RoleServiceImpl implements RoleService {
                         String targetRole = role.getName();
                         return !RoleConstants.isAdmin(targetRole) && !RoleConstants.isSuperAdmin(targetRole);
                     })
-                    .collect(Collectors.toList());        }
+                    .collect(Collectors.toList());
+            if(currentRole != null && currentRole != "ROLE_ANONYMOUS"){
+                filteredRoles = filteredRoles.stream()
+                        .filter(role -> groupIdCurrent.equals(role.getGroupId()))
+                        .collect(Collectors.toList());
+            }
+        }
 
         return filteredRoles;
     }
@@ -106,7 +130,7 @@ public class RoleServiceImpl implements RoleService {
             }
             role = updateRoleByAuthority(id, request);
         } else {
-                throw new AccessDeniedException("You are not authorized to access this resource.");
+            throw new AccessDeniedException("You are not authorized to access this resource.");
         }
         return role;
     }
@@ -137,11 +161,32 @@ public class RoleServiceImpl implements RoleService {
         }
     }
 
-    public void deleteRoleByAuthority(Long id){
+    public void deleteRoleByAuthority(Long id) {
         if (!roleRepository.existsById(id)) {
             throw new RuntimeException("Cannot delete. Role not found with ID: " + id);
         }
         roleRepository.deleteById(id);
+    }
+
+    public List<Role> getRolesByGroupId(Long groupId) {
+        List<Role> filteredRoles;
+        List<Role> allRoles = roleRepository.findByGroup(
+                groupRepository.findById(groupId)
+                        .orElseThrow(() -> new IllegalArgumentException("Group not found")));
+
+        String currentRole = getCurrentRole();
+        if (RoleConstants.isSuperAdmin(currentRole)) {
+            filteredRoles = allRoles;
+        } else {
+            filteredRoles = allRoles.stream()
+                    .filter(role -> {
+                        String targetRole = role.getName();
+                        return !RoleConstants.isAdmin(targetRole) && !RoleConstants.isSuperAdmin(targetRole);
+                    })
+                    .collect(Collectors.toList());
+        }
+
+        return filteredRoles;
     }
 
     public static String getCurrentRole() {
