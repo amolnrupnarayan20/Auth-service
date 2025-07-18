@@ -50,10 +50,6 @@ public class RoleServiceImpl implements RoleService {
     }
 
     public Role createRoleByAuthority(RoleRequest request) {
-        Optional<Role> opt = roleRepository.findByName(request.name());
-        if (opt.isPresent()) {
-            throw new DuplicateUserException("Role is already present.");
-        }
         String currentRole = getCurrentRole();
         Optional<Role> roleCurrentUser = roleRepository.findByName(currentRole);
         if (roleCurrentUser.isEmpty()) {
@@ -66,6 +62,10 @@ public class RoleServiceImpl implements RoleService {
         } else {
             Group group = groupRepository.findById(request.groupId()).orElseThrow();
             role.setGroup(group);
+        }
+        Optional<Role> opt = roleRepository.findByName(request.name());
+        if (opt.isPresent() && opt.get().getGroupId().equals(role.getGroupId())) {
+            throw new DuplicateUserException("Role is already present.");
         }
         role.setName(request.name());
         role.setDescription(request.description());
