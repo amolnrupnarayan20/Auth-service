@@ -93,10 +93,10 @@ public class UserServiceImpl implements UserService {
         user.setEmail(registerUserRequest.email());
         user.setPassword(passwordEncoder.encode(registerUserRequest.password()));
         user.setRole(getTargetRoleByRoleId(registerUserRequest.roleId()));
-        if(registerUserRequest.groupId() == null){
-            user.setGroupId(getTargetRoleByRoleId(registerUserRequest.roleId()).getGroup().getId());
-        } else {
+        if(registerUserRequest.groupId() != null && registerUserRequest.groupId() != 0) {
             user.setGroupId(registerUserRequest.groupId());
+        } else {
+            user.setGroupId(getTargetRoleByRoleId(registerUserRequest.roleId()).getGroup().getId());
         }
         user.setPhoneNumber(registerUserRequest.phoneNumber());
         user.setCompany(registerUserRequest.company());
