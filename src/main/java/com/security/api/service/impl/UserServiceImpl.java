@@ -227,12 +227,10 @@ public class UserServiceImpl implements UserService {
         String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
         List<User> allUsers = getAllUsersAuthority(request);
         allUsers.forEach(user -> user.setPassword("**"));
-
-        Optional<Role> roleCurrentUser = roleRepository.findByName(currentRole);
-        if (roleCurrentUser.isEmpty()) {
-            throw new IllegalStateException("Role not found for name: " + currentRole);
+        if (allUsers.isEmpty()) {
+            throw new RuntimeException("No users found.");
         }
-        Long groupIdCurrent = roleCurrentUser.get().getGroupId();
+        Long groupIdCurrent = getCurrentUser().getGroupId();
         List<User> filteredUsers;
         if (RoleConstants.isSuperAdmin(currentRole)) {
             filteredUsers = allUsers;

@@ -19,6 +19,12 @@
         </encoder>
     </appender>
 
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
     <!-- Async wrapper around the rolling appender -->
     <appender name="ASYNC" class="ch.qos.logback.classic.AsyncAppender">
         <appender-ref ref="ROLLING" />
@@ -26,9 +32,14 @@
         <discardingThreshold>0</discardingThreshold>
     </appender>
 
+    <!--Enable when Deploying -->
+    <!--<root level="INFO">-->
+    <!--   <appender-ref ref="ASYNC" />-->
+    <!--</root>-->
+
     <!-- Root logger -->
     <root level="INFO">
-        <appender-ref ref="ASYNC" />
+        <appender-ref ref="CONSOLE" />
     </root>
 
 </configuration>
