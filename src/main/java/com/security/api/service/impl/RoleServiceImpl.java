@@ -5,8 +5,10 @@ import com.security.api.dtos.request.RoleRequest;
 import com.security.api.entity.Group;
 import com.security.api.entity.Role;
 import com.security.api.common.exception.DuplicateUserException;
+import com.security.api.entity.User;
 import com.security.api.repository.GroupRepository;
 import com.security.api.repository.RoleRepository;
+import com.security.api.security.UserDetailsImpl;
 import com.security.api.service.RoleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
@@ -81,11 +83,7 @@ public class RoleServiceImpl implements RoleService {
         List<Role> filteredRoles;
         Long groupIdCurrent;
         if (currentRole != null && currentRole != "ROLE_ANONYMOUS") {
-            Optional<Role> roleCurrentUser = roleRepository.findByName(currentRole);
-            if (roleCurrentUser.isEmpty()) {
-                throw new IllegalStateException("Role not found for name: " + currentRole);
-            }
-            groupIdCurrent = roleCurrentUser.get().getGroupId();
+            groupIdCurrent = getCurrentUser().getGroupId();
         } else {
             groupIdCurrent = null;
         }
@@ -188,6 +186,14 @@ public class RoleServiceImpl implements RoleService {
         }
 
         return filteredRoles;
+    }
+
+    private User getCurrentUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof UserDetailsImpl userDetails) {
+            return userDetails.getUser();
+        }
+        throw new RuntimeException("No authenticated user found");
     }
 
     public static String getCurrentRole() {
