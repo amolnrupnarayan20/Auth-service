@@ -53,15 +53,10 @@ public class RoleServiceImpl implements RoleService {
 
     public Role createRoleByAuthority(RoleRequest request) {
         String currentRole = getCurrentRole();
-        Optional<Role> roleCurrentUser = roleRepository.findByName(currentRole);
-        if (roleCurrentUser.isEmpty()) {
-            throw new IllegalStateException("Role not found for name: " + currentRole);
-        }
-
         Role role = new Role();
         Group group;
         if (request.groupId() == null) {
-            group = roleCurrentUser.get().getGroup();
+            group = groupRepository.findById(getCurrentUser().getGroupId()).orElseThrow();
         } else {
             group = groupRepository.findById(request.groupId()).orElseThrow();
         }
