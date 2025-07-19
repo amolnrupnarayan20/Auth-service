@@ -11,4 +11,5 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
 
     List<Role> findByGroup(Group group);
     Optional<Role> findByName(String name);
+    Optional<Role> findByNameAndGroup(String name, Group group);
 }

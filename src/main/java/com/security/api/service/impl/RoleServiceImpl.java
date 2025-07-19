@@ -57,14 +57,15 @@ public class RoleServiceImpl implements RoleService {
         }
 
         Role role = new Role();
+        Group group;
         if (request.groupId() == null) {
-            role.setGroup(roleCurrentUser.get().getGroup());
+            group = roleCurrentUser.get().getGroup();
         } else {
-            Group group = groupRepository.findById(request.groupId()).orElseThrow();
-            role.setGroup(group);
+            group = groupRepository.findById(request.groupId()).orElseThrow();
         }
-        Optional<Role> opt = roleRepository.findByName(request.name());
-        if (opt.isPresent() && opt.get().getGroupId().equals(role.getGroupId())) {
+        role.setGroup(group);
+        Optional<Role> opt = roleRepository.findByNameAndGroup(request.name(), group);
+        if (opt.isPresent()) {
             throw new DuplicateUserException("Role is already present.");
         }
         role.setName(request.name());
