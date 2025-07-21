@@ -1,19 +1,20 @@
 package com.security.api.dtos.request;
 
+import com.security.api.common.constants.RequestConstant;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record RoleRequest(
-        @NotBlank(message = "Role is required")
-        @NotNull(message="Role is required")
-        @Size(min = 2,max = 20, message = "Name should have minimum 2 and maximum 20 letters")
-        @Pattern(regexp = "^(?!_+$)(?=.*[a-zA-Z])[a-zA-Z_]+$", message = "Must include at least one letter; underscores are allowed but not alone")
+        @NotBlank(message = RequestConstant.ROLE_REQUIRED)
+        @NotNull(message= RequestConstant.ROLE_REQUIRED)
+        @Size(min = 2,max = 20, message = RequestConstant.ROLE_SIZE)
+        @Pattern(regexp = RequestConstant.ROLE_REGEX, message = RequestConstant.ROLE_REGEX_MESSAGE)
         String name,
 
-        @NotNull(message="Description is required")
-        @NotBlank(message = "Description cannot be blank")
+        @NotNull(message=RequestConstant.ROLE_DESCRIPTION_REQUIRED)
+        @NotBlank(message = RequestConstant.ROLE_DESCRIPTION_REQUIRED)
         String description,
 
         Long groupId
