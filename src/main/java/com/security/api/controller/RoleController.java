@@ -1,5 +1,6 @@
 package com.security.api.controller;
 
+import com.security.api.common.constants.ControllerConstants;
 import com.security.api.dtos.request.RoleRequest;
 import com.security.api.dtos.response.ApiResponse;
 import com.security.api.entity.Role;
@@ -8,12 +9,9 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/role")
@@ -27,7 +25,7 @@ public class RoleController {
     public ResponseEntity<?> saveRole(@Valid @RequestBody RoleRequest  request) {
         roleService.createRole(request);
         ApiResponse<Void> response = new ApiResponse<>(true,
-                "Role saved successfully!", null);
+                ControllerConstants.ROLE_SAVED_SUCCESS, null);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -36,7 +34,7 @@ public class RoleController {
     public ResponseEntity<ApiResponse> updateRole(@PathVariable long id,@Valid @RequestBody RoleRequest request) {
         roleService.updateRole(id, request);
         ApiResponse<Void> response = new ApiResponse<>(true,
-                "Role updated successfully!", null);
+                ControllerConstants.ROLE_UPDATED_SUCCESS, null);
         return ResponseEntity.ok(response);
     }
 
@@ -57,7 +55,7 @@ public class RoleController {
     public ResponseEntity<ApiResponse> deleteRole(@PathVariable long id) {
         roleService.deleteRole(id);
         ApiResponse<Void> response = new ApiResponse<>(true,
-                "Role deleted successfully!", null);
+                ControllerConstants.ROLE_DELETED_SUCCESS, null);
         return ResponseEntity.ok(response);
     }
 

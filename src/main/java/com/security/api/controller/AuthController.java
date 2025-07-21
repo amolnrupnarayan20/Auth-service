@@ -1,11 +1,12 @@
 package com.security.api.controller;
 
+import com.security.api.common.constants.ControllerConstants;
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
+import com.security.api.dtos.response.ApiResponse;
 import com.security.api.dtos.response.LoginResponse;
 import com.security.api.entity.Group;
 import com.security.api.entity.Role;
-import com.security.api.entity.User;
 import com.security.api.service.GroupService;
 import com.security.api.service.RoleService;
 import com.security.api.service.UserService;
@@ -15,9 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -35,8 +34,8 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterUserRequest registerUserRequest){
         userService.registerUser(registerUserRequest);
-        Map<String, String> response = new HashMap<>();
-        response.put("message", "User registered successfully");
+        ApiResponse<Void> response = new ApiResponse<>(true,
+                ControllerConstants.USER_REGISTER_SUCCESS, null);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

@@ -1,6 +1,8 @@
 package com.security.api.service.impl;
 
+import com.security.api.common.constants.ControllerConstants;
 import com.security.api.common.constants.RoleConstants;
+import com.security.api.common.constants.ServiceConstants;
 import com.security.api.dtos.request.ChangePasswordRequest;
 import com.security.api.security.JWTUtil;
 import com.security.api.dtos.request.LoginUserRequest;
@@ -61,7 +63,7 @@ public class UserServiceImpl implements UserService {
             }
         } else if (RoleConstants.isAdmin(currentRole)) {
             if (RoleConstants.isPrivilegedRole(targetRole)) {
-                throw new AccessDeniedException("You are not authorized to access this resource.");
+                throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
             }
             user = registerByAuthority(registerUserRequest);
             user.setForcePasswordChange(true);
@@ -70,14 +72,14 @@ public class UserServiceImpl implements UserService {
             }
         } else {
             if (RoleConstants.isPrivilegedRole(targetRole)) {
-                throw new AccessDeniedException("You are not authorized to access this resource.");
+                throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
             }
             user = registerByAuthority(registerUserRequest);
         }
         if(user != null){
             user = userRepository.save(user);
         } else {
-            throw new RuntimeException("User registration failed.");
+            throw new RuntimeException(ServiceConstants.USER_REGISTER_FAILED);
         }
         return user;
     }
@@ -85,7 +87,7 @@ public class UserServiceImpl implements UserService {
     public User registerByAuthority(RegisterUserRequest registerUserRequest) {
             Optional<User> opt = userRepository.findByEmail(registerUserRequest.email());
             if (opt.isPresent()) {
-                throw new DuplicateUserException("User is already present with given mail id.");
+                throw new DuplicateUserException(ServiceConstants.USER_ALREADY_PRESENT);
             }
         User user = new User();
         user.setFirstName(registerUserRequest.firstName());
@@ -113,7 +115,7 @@ public class UserServiceImpl implements UserService {
         String token= null;
         String role= null;
         if (!authentication.isAuthenticated()) {
-            throw new BadCredentialsException("Invalid username or password");
+            throw new BadCredentialsException(ServiceConstants.USER_INVALID_CREDENTIALS);
         }
 
         if (authentication.isAuthenticated()) {
@@ -121,16 +123,16 @@ public class UserServiceImpl implements UserService {
             if (principal instanceof UserDetailsImpl) {
                 userDetails = (UserDetailsImpl) principal;
             } else {
-                throw new RuntimeException("Unexpected principal type");
+                throw new RuntimeException(ServiceConstants.USER_INVALID_PRINCIPLE);
             }
             if (!userDetails.isApproved()) {
-                throw new RuntimeException("User is not approved by the admin.");
+                throw new RuntimeException(ServiceConstants.USER_NOT_APPROVED);
             }
             role = userDetails.getAuthorities()
                     .stream()
                     .map(GrantedAuthority::getAuthority)
                     .findFirst() // Get the first (and only) role
-                    .orElseThrow(() -> new RuntimeException("Role not found for the user"));
+                    .orElseThrow(() -> new RuntimeException(ServiceConstants.ROLE_NOT_FOUND_FOR_USER));
             token = jwtUtil.generateToken(userDetails.getUsername(), role);
             SecurityContextHolder.getContext().setAuthentication(authentication);
 
@@ -156,17 +158,17 @@ public class UserServiceImpl implements UserService {
             if (request.email().equals(currentUsername)) {
                 user = updateUserByAuthority(id, request);
             } else if (RoleConstants.isPrivilegedRole(targetRole)) {
-                throw new AccessDeniedException("You are not authorized to access this resource.");
+                throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
             } else {
                 user = updateUserByAuthority(id, request);
             }
         } else {
             if (RoleConstants.isPrivilegedRole(targetRole)) {
-                throw new AccessDeniedException("You are not authorized to access this resource.");
+                throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
             } else if (request.email().equals(currentUsername)) {
                 user = updateUserByAuthority(id, request);
             } else {
-                throw new AccessDeniedException("You are not authorized to access this resource.");
+                throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
             }
         }
         return user;
@@ -174,15 +176,15 @@ public class UserServiceImpl implements UserService {
 
     public User updateUserByAuthority(UUID id, UserRequest request) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
+                .orElseThrow(() -> new RuntimeException(ServiceConstants.USER_NOT_FOUND_WITH_ID + id));
         String currentRole = getCurrentRole();
         if(!user.getEmail().equalsIgnoreCase(request.email())) {
-            throw new RuntimeException("You cannot update the email.");
+            throw new RuntimeException(ServiceConstants.USER_EMAIL_CANNOT_BE_UPDATED);
         }
 
         if (!(RoleConstants.isPrivilegedRole(currentRole)) &&
                 !user.getStatus().equals(request.status())) {
-            throw new AccessDeniedException("You are not authorized to approve or disapprove users.");
+            throw new AccessDeniedException(ServiceConstants.USER_NOT_AUTHORIZED_TO_APPROVE);
         }
 
         user.setFirstName(request.firstName());
@@ -206,17 +208,17 @@ public class UserServiceImpl implements UserService {
             deleteUserByAuthority(id);
         } else if (RoleConstants.isAdmin(currentRole)) {
             if (RoleConstants.isPrivilegedRole(targetRole)) {
-                throw new AccessDeniedException("You are not authorized to access this resource.");
+                throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
             }
             deleteUserByAuthority(id);
         } else {
-            throw new AccessDeniedException("You are not authorized to access this resource.");
+            throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
         }
     }
 
     public void deleteUserByAuthority(UUID id){
         if (!userRepository.existsById(id)) {
-            throw new RuntimeException("Cannot delete. User not found with ID: " + id);
+            throw new RuntimeException(ServiceConstants.USER_NOT_FOUND_CANNOT_DELETE + id);
         }
         userRepository.deleteById(id);
     }
@@ -228,7 +230,7 @@ public class UserServiceImpl implements UserService {
         List<User> allUsers = getAllUsersAuthority(request);
         allUsers.forEach(user -> user.setPassword("**"));
         if (allUsers.isEmpty()) {
-            throw new RuntimeException("No users found.");
+            throw new RuntimeException(ServiceConstants.USER_NOT_FOUND);
         }
         Long groupIdCurrent = getCurrentUser().getGroupId();
         List<User> filteredUsers;
@@ -274,13 +276,13 @@ public class UserServiceImpl implements UserService {
     public void changePassword(ChangePasswordRequest request) {
         User user = getCurrentUser();
         if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
-            throw new BadCredentialsException("Current password is incorrect.");
+            throw new BadCredentialsException(ServiceConstants.USER_INVALID_CURRENT_PASSWORD);
         }
         if (request.currentPassword().equals(request.newPassword())) {
-            throw new IllegalArgumentException("Current and new passwords cannot be the same.");
+            throw new IllegalArgumentException(ServiceConstants.USER_NEW_AND_OLD_PASSWORD_CANNOT_SAME);
         }
         if (!request.newPassword().equals(request.confirmNewPassword())) {
-            throw new IllegalArgumentException("New password and confirmation do not match.");
+            throw new IllegalArgumentException(ServiceConstants.USER_NEW_AND_CONFIRM_PASSWORD_CANNOT_SAME);
         }
         user.setPassword(passwordEncoder.encode(request.newPassword()));
         user.setForcePasswordChange(false);
@@ -292,7 +294,7 @@ public class UserServiceImpl implements UserService {
         if (auth != null && auth.getPrincipal() instanceof UserDetailsImpl userDetails) {
             return userDetails.getUser();
         }
-        throw new RuntimeException("No authenticated user found");
+        throw new RuntimeException(ServiceConstants.USER_NOT_AUTHENTICATED);
     }
 
 
@@ -307,23 +309,23 @@ public class UserServiceImpl implements UserService {
 
     public String getTargetRoleById(UUID id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
+                .orElseThrow(() -> new RuntimeException(ServiceConstants.USER_NOT_FOUND_WITH_ID + id));
         Role role = roleRepository.findById(user.getRole().getId())
-                .orElseThrow(() -> new IllegalArgumentException("Invalid role ID"));;
+                .orElseThrow(() -> new IllegalArgumentException(ServiceConstants.ROLE_INVALID));;
         String targetRole = role.getName();
         return targetRole;
     }
 
     public Role getTargetRoleByRoleId(Long roleId) {
         Role role = roleRepository.findById(roleId)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid role ID"));
+                .orElseThrow(() -> new IllegalArgumentException(ServiceConstants.ROLE_INVALID));
         return role;
     }
 
     @Override
     public User getUserById(UUID id) {
         return userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found with ID: " + id));
+                .orElseThrow(() -> new RuntimeException(ServiceConstants.USER_NOT_FOUND_WITH_ID + id));
     }
 
 }

@@ -1,5 +1,6 @@
 package com.security.api.controller;
 
+import com.security.api.common.constants.ControllerConstants;
 import com.security.api.dtos.request.ChangePasswordRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
 import com.security.api.dtos.request.UserRequest;
@@ -10,13 +11,10 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -31,7 +29,7 @@ public class UserController {
     public ResponseEntity<ApiResponse> saveUser(@Valid @RequestBody RegisterUserRequest  saveUserRequest) {
         User user = userService.registerUser(saveUserRequest);
         ApiResponse<Void> response = new ApiResponse<>(true,
-                "User saved successfully!", null);
+                ControllerConstants.USER_SAVED_SUCCESS, null);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -40,7 +38,7 @@ public class UserController {
     public ResponseEntity<?> updateUser(@PathVariable UUID id,@Valid @RequestBody UserRequest updateUserRequest) {
         userService.updateUser(id, updateUserRequest);
         ApiResponse<Void> response = new ApiResponse<>(true,
-                "User updated successfully!", null);
+                ControllerConstants.USER_UPDATED_SUCCESS, null);
         return ResponseEntity.ok(response);
     }
 
@@ -62,7 +60,7 @@ public class UserController {
     public ResponseEntity<ApiResponse> deleteUser(@PathVariable UUID id) {
         userService.deleteUser(id);
         ApiResponse<Void> response = new ApiResponse<>(true,
-                "User deleted successfully!", null);
+                ControllerConstants.USER_DELETED_SUCCESS, null);
         return ResponseEntity.ok(response);
     }
 
@@ -71,9 +69,9 @@ public class UserController {
     public ResponseEntity<?> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         try {
             userService.changePassword(request);
-            return ResponseEntity.ok("Password changed successfully.");
+            return ResponseEntity.ok(ControllerConstants.USER_PASSWORD_CHANGED_SUCCESS);
         } catch (BadCredentialsException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Current password is incorrect.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ControllerConstants.USER_CURRENT_PASSWORD_INVALID);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }

@@ -1,6 +1,8 @@
 package com.security.api.service.impl;
 
+import com.security.api.common.constants.ControllerConstants;
 import com.security.api.common.constants.RoleConstants;
+import com.security.api.common.constants.ServiceConstants;
 import com.security.api.dtos.request.RoleRequest;
 import com.security.api.entity.Group;
 import com.security.api.entity.Role;
@@ -39,12 +41,12 @@ public class RoleServiceImpl implements RoleService {
             role = createRoleByAuthority(request);
         } else if (RoleConstants.isAdmin(currentRole)) {
             if (RoleConstants.isPrivilegedRole(targetRole)) {
-                throw new AccessDeniedException("You are not authorized to access this resource.");
+                throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
             }
             role = createRoleByAuthority(request);
         } else {
             if (RoleConstants.isPrivilegedRole(targetRole)) {
-                throw new AccessDeniedException("You are not authorized to access this resource.");
+                throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
             }
             role = createRoleByAuthority(request);
         }
@@ -63,7 +65,7 @@ public class RoleServiceImpl implements RoleService {
         role.setGroup(group);
         Optional<Role> opt = roleRepository.findByNameAndGroup(request.name(), group);
         if (opt.isPresent()) {
-            throw new DuplicateUserException("Role is already present.");
+            throw new DuplicateUserException(ServiceConstants.ROLE_ALREADY_PRESENT);
         }
         role.setName(request.name());
         role.setDescription(request.description());
@@ -77,7 +79,7 @@ public class RoleServiceImpl implements RoleService {
         List<Role> allRoles = roleRepository.findAll();
         List<Role> filteredRoles;
         Long groupIdCurrent;
-        if (currentRole != null && currentRole != "ROLE_ANONYMOUS") {
+        if (currentRole != null && currentRole != ServiceConstants.ROLE_ANONYMOUS) {
             groupIdCurrent = getCurrentUser().getGroupId();
         } else {
             groupIdCurrent = null;
@@ -91,7 +93,7 @@ public class RoleServiceImpl implements RoleService {
                         return !RoleConstants.isAdmin(targetRole) && !RoleConstants.isSuperAdmin(targetRole);
                     })
                     .collect(Collectors.toList());
-            if(currentRole != null && currentRole != "ROLE_ANONYMOUS"){
+            if(currentRole != null && currentRole != ServiceConstants.ROLE_ANONYMOUS){
                 filteredRoles = filteredRoles.stream()
                         .filter(role -> groupIdCurrent.equals(role.getGroupId()))
                         .collect(Collectors.toList());
@@ -104,7 +106,7 @@ public class RoleServiceImpl implements RoleService {
     @Override
     public Role getRoleById(long id) {
         return roleRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Role not found with ID: " + id));
+                .orElseThrow(() -> new RuntimeException(ServiceConstants.ROLE_NOT_FOUND_WITH_ID + id));
     }
 
     @Override
@@ -120,18 +122,18 @@ public class RoleServiceImpl implements RoleService {
             role = updateRoleByAuthority(id, request);
         } else if (RoleConstants.isAdmin(currentRole)) {
             if (RoleConstants.isPrivilegedRole(targetRole)) {
-                throw new AccessDeniedException("You are not authorized to access this resource.");
+                throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
             }
             role = updateRoleByAuthority(id, request);
         } else {
-            throw new AccessDeniedException("You are not authorized to access this resource.");
+            throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
         }
         return role;
     }
 
     public Role updateRoleByAuthority(long id, RoleRequest request) {
         Role role = roleRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Role not found with ID: " + id));
+                .orElseThrow(() -> new RuntimeException(ServiceConstants.ROLE_NOT_FOUND_WITH_ID + id));
 
         role.setName(request.name());
         role.setDescription(request.description());
@@ -147,17 +149,17 @@ public class RoleServiceImpl implements RoleService {
             deleteRoleByAuthority(id);
         } else if (RoleConstants.isAdmin(currentRole)) {
             if (RoleConstants.isPrivilegedRole(targetRole)) {
-                throw new AccessDeniedException("You are not authorized to access this resource.");
+                throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
             }
             deleteRoleByAuthority(id);
         } else {
-            throw new AccessDeniedException("You are not authorized to access this resource.");
+            throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
         }
     }
 
     public void deleteRoleByAuthority(Long id) {
         if (!roleRepository.existsById(id)) {
-            throw new RuntimeException("Cannot delete. Role not found with ID: " + id);
+            throw new RuntimeException(ServiceConstants.ROLE_NOT_FOUND_CANNOT_DELETE + id);
         }
         roleRepository.deleteById(id);
     }
@@ -166,7 +168,7 @@ public class RoleServiceImpl implements RoleService {
         List<Role> filteredRoles;
         List<Role> allRoles = roleRepository.findByGroup(
                 groupRepository.findById(groupId)
-                        .orElseThrow(() -> new IllegalArgumentException("Group not found")));
+                        .orElseThrow(() -> new IllegalArgumentException(ServiceConstants.GROUP_NOT_FOUND)));
 
         String currentRole = getCurrentRole();
         if (RoleConstants.isSuperAdmin(currentRole)) {
@@ -188,7 +190,7 @@ public class RoleServiceImpl implements RoleService {
         if (auth != null && auth.getPrincipal() instanceof UserDetailsImpl userDetails) {
             return userDetails.getUser();
         }
-        throw new RuntimeException("No authenticated user found");
+        throw new RuntimeException(ServiceConstants.USER_NOT_AUTHENTICATED);
     }
 
     public static String getCurrentRole() {
@@ -203,6 +205,6 @@ public class RoleServiceImpl implements RoleService {
     public String getTargetRoleById(Long id) {
         return roleRepository.findById(id)
                 .map(Role::getName)
-                .orElseThrow(() -> new RuntimeException("Role not found with ID: " + id));
+                .orElseThrow(() -> new RuntimeException(ServiceConstants.ROLE_NOT_FOUND_WITH_ID + id));
     }
 }

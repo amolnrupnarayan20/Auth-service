@@ -1,12 +1,13 @@
 package com.security.api.service.impl;
 
 
+import com.security.api.common.constants.ControllerConstants;
 import com.security.api.common.constants.RoleConstants;
+import com.security.api.common.constants.ServiceConstants;
 import com.security.api.common.exception.DuplicateUserException;
 import com.security.api.dtos.request.GroupRequest;
 import com.security.api.entity.Group;
 import com.security.api.repository.GroupRepository;
-import com.security.api.repository.RoleRepository;
 import com.security.api.service.GroupService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
@@ -30,26 +31,26 @@ public class GroupServiceImpl implements GroupService {
         if (RoleConstants.isSuperAdmin(currentRole)) {
             Optional<Group> opt = groupRepository.findByName(request.name());
             if (opt.isPresent()) {
-                throw new DuplicateUserException("Group is already present.");
+                throw new DuplicateUserException(ServiceConstants.GROUP_ALREADY_PRESENT);
             }
             Group group = new Group();
             group.setName(request.name());
             group.setDescription(request.description());
             return groupRepository.save(group);
         } else {
-            throw new AccessDeniedException("You are not authorized to access this resource.");
+            throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
         }
     }
 
     @Override
     public List<Group> getAllGroup() {
-            return groupRepository.findAll();
+        return groupRepository.findAll();
     }
 
     @Override
     public Group getGroupById(long id) {
         return groupRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Group not found with ID: " + id));
+                .orElseThrow(() -> new RuntimeException(ServiceConstants.GROUP_NOT_FOUND_WITH_ID + id));
     }
 
     @Override
@@ -57,14 +58,14 @@ public class GroupServiceImpl implements GroupService {
         String currentRole = getCurrentRole();
         if (RoleConstants.isSuperAdmin(currentRole)) {
             Group group = groupRepository.findById(id)
-                    .orElseThrow(() -> new RuntimeException("Group not found with ID: " + id));
+                    .orElseThrow(() -> new RuntimeException(ServiceConstants.GROUP_NOT_FOUND_WITH_ID + id));
 
             group.setName(request.name());
             group.setDescription(request.description());
 
             return groupRepository.save(group);
         } else {
-            throw new AccessDeniedException("You are not authorized to access this resource.");
+            throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
         }
     }
 
@@ -73,11 +74,11 @@ public class GroupServiceImpl implements GroupService {
         String currentRole = getCurrentRole();
         if (RoleConstants.isSuperAdmin(currentRole)) {
             if (!groupRepository.existsById(id)) {
-                throw new RuntimeException("Cannot delete. Group not found with ID: " + id);
+                throw new RuntimeException(ServiceConstants.GROUP_NOT_FOUND_CANNOT_DELETE + id);
             }
             groupRepository.deleteById(id);
         } else {
-            throw new AccessDeniedException("You are not authorized to access this resource.");
+            throw new AccessDeniedException(ControllerConstants.ACCESS_DENIED);
         }
     }
 

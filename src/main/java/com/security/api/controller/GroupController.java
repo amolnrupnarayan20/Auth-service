@@ -1,5 +1,6 @@
 package com.security.api.controller;
 
+import com.security.api.common.constants.ControllerConstants;
 import com.security.api.dtos.request.GroupRequest;
 import com.security.api.dtos.response.ApiResponse;
 import com.security.api.entity.Group;
@@ -23,7 +24,7 @@ public class GroupController {
     public ResponseEntity<?> saveGroup(@Valid @RequestBody GroupRequest request) {
         groupService.createGroup(request);
         ApiResponse<Void> response = new ApiResponse<>(true,
-                "Group saved successfully!", null);
+                ControllerConstants.GROUP_SAVED_SUCCESS, null);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -32,7 +33,7 @@ public class GroupController {
     public ResponseEntity<ApiResponse> updateGroup(@PathVariable long id, @Valid @RequestBody GroupRequest request) {
         groupService.updateGroup(id, request);
         ApiResponse<Void> response = new ApiResponse<>(true,
-                "Group updated successfully!", null);
+                ControllerConstants.GROUP_UPDATED_SUCCESS, null);
         return ResponseEntity.ok(response);
     }
 
@@ -53,7 +54,7 @@ public class GroupController {
     public ResponseEntity<ApiResponse> deleteGroup(@PathVariable long id) {
         groupService.deleteGroup(id);
         ApiResponse<Void> response = new ApiResponse<>(true,
-                "Group deleted successfully!", null);
+                ControllerConstants.GROUP_DELETED_SUCCESS, null);
         return ResponseEntity.ok(response);
     }
 }
