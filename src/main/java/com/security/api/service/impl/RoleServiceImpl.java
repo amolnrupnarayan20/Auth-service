@@ -116,8 +116,9 @@ public class RoleServiceImpl implements RoleService {
         String targetRole = request.name();
         Group group = groupRepository.findById(request.groupId()).orElseThrow();
         Optional<Role> existingRole = roleRepository.findByNameAndGroup(targetRole, group);
-        if (existingRole.isPresent() && existingRole.get().getId() != id) {
-            throw new IllegalArgumentException("Role name '" + targetRole + "' is already in use.");
+
+        if (existingRole.isPresent() && !existingRole.get().getId().equals(id)) {
+            throw new IllegalArgumentException("Role name '" + targetRole + "' is already in use for this group.");
         }
         if (RoleConstants.isSuperAdmin(currentRole) && !RoleConstants.isSuperAdmin(targetRole)) {
             role = updateRoleByAuthority(id, request);
