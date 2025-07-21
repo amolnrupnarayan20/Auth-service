@@ -251,7 +251,7 @@ public class UserServiceImpl implements UserService {
                     .collect(Collectors.toList());
         }
 
-        return filteredUsers.stream().sorted(Comparator.comparing(User :: getFirstName)).
+        return filteredUsers.stream().sorted(Comparator.comparing(User :: getFirstName, Comparator.nullsLast(String::compareToIgnoreCase))).
                 collect(Collectors.toList());
     }
 

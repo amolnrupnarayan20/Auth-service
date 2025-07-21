@@ -47,7 +47,7 @@ public class GroupServiceImpl implements GroupService {
     @Override
     public List<Group> getAllGroup() {
         List<Group> allGroups = groupRepository.findAll();
-        return allGroups.stream().sorted(Comparator.comparing(Group :: getName)).collect(Collectors.toList());
+        return allGroups.stream().sorted(Comparator.comparing(Group :: getName, Comparator.nullsLast(String::compareToIgnoreCase))).collect(Collectors.toList());
     }
 
     @Override

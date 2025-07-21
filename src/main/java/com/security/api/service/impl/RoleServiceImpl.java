@@ -99,7 +99,8 @@ public class RoleServiceImpl implements RoleService {
             }
         }
         return filteredRoles.stream().
-                sorted(Comparator.comparing(Role::getGroupName)).collect(Collectors.toList());
+                sorted(Comparator.comparing(Role::getGroupName, Comparator.nullsLast(String::compareToIgnoreCase))).
+                collect(Collectors.toList());
     }
 
     @Override
