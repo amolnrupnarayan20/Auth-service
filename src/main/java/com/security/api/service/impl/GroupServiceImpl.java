@@ -16,8 +16,10 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class GroupServiceImpl implements GroupService {
@@ -44,7 +46,8 @@ public class GroupServiceImpl implements GroupService {
 
     @Override
     public List<Group> getAllGroup() {
-        return groupRepository.findAll();
+        List<Group> allGroups = groupRepository.findAll();
+        return allGroups.stream().sorted(Comparator.comparing(Group :: getName)).collect(Collectors.toList());
     }
 
     @Override

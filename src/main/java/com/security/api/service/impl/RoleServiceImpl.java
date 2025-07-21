@@ -19,6 +19,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -54,7 +55,6 @@ public class RoleServiceImpl implements RoleService {
     }
 
     public Role createRoleByAuthority(RoleRequest request) {
-        String currentRole = getCurrentRole();
         Role role = new Role();
         Group group;
         if (request.groupId() == null) {
@@ -75,7 +75,6 @@ public class RoleServiceImpl implements RoleService {
     @Override
     public List<Role> getAllRole() {
         String currentRole = getCurrentRole();
-        String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
         List<Role> allRoles = roleRepository.findAll();
         List<Role> filteredRoles;
         Long groupIdCurrent;
@@ -99,8 +98,8 @@ public class RoleServiceImpl implements RoleService {
                         .collect(Collectors.toList());
             }
         }
-
-        return filteredRoles;
+        return filteredRoles.stream().
+                sorted(Comparator.comparing(Role::getGroupName)).collect(Collectors.toList());
     }
 
     @Override

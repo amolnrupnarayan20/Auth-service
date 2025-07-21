@@ -28,9 +28,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -253,7 +251,8 @@ public class UserServiceImpl implements UserService {
                     .collect(Collectors.toList());
         }
 
-        return filteredUsers;
+        return filteredUsers.stream().sorted(Comparator.comparing(User :: getFirstName)).
+                collect(Collectors.toList());
     }
 
     public List<User> getAllUsersAuthority(UserRequest request) {
