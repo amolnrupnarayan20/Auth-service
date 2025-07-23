@@ -1,5 +1,6 @@
 package com.security.api.configuration;
 
+import com.security.api.common.constants.SwaggerConstants;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
@@ -16,15 +17,14 @@ public class SwaggerConfiguration {
 
         return new OpenAPI()
                 .info(new Info()
-                        .title("JWT Authentication & Authorization API")
-                        .version("1.0")
-                        .description("This API provides secure authentication and role-based authorization using JSON Web Tokens (JWT). Users can register, log in, and access protected resources based on their assigned roles. The API includes endpoints for token generation, validation, user management," +
-                                " and access control to ensure secure and efficient interaction across services")
+                        .title(SwaggerConstants.TITLE)
+                        .version(SwaggerConstants.VERSION)
+                        .description(SwaggerConstants.DESCRIPTION)
 
                 )
                 .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
                 .components(new io.swagger.v3.oas.models.Components()
                         .addSecuritySchemes(securitySchemeName,new SecurityScheme()
-                                .name(securitySchemeName).type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")));
+                                .name(securitySchemeName).type(SecurityScheme.Type.HTTP).scheme(SwaggerConstants.SCHEME).bearerFormat(SwaggerConstants.BEARER_FORMAT)));
     }
 }

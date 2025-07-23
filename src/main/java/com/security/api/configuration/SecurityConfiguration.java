@@ -1,5 +1,6 @@
 package com.security.api.configuration;
 
+import com.security.api.common.constants.ConfigConstants;
 import com.security.api.security.JWTAuthFilter;
 import com.security.api.security.UserDetailServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +38,7 @@ public class SecurityConfiguration {
         return new BCryptPasswordEncoder();
     }
 
-     @Bean
+    @Bean
     public AuthenticationProvider authenticationProvider(){
         DaoAuthenticationProvider authenticationProvider =new DaoAuthenticationProvider();
         authenticationProvider.setPasswordEncoder(passwordEncoder());
@@ -57,13 +58,13 @@ public class SecurityConfiguration {
                 .csrf(csrf-> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth->auth
-                        .requestMatchers("/api/v1/auth/**")
+                        .requestMatchers(ConfigConstants.REQUEST_MATCHER_AUTH)
                         .permitAll()
-                        .requestMatchers("/v3/api-docs/**","/swagger-ui/**","/swagger-ui.html")
+                        .requestMatchers( ConfigConstants.API_DOCS ,ConfigConstants.SWAGGER_UI,ConfigConstants.SWAGGER_UI_HTML)
                         .permitAll()
-                        .requestMatchers("/actuator/health","/actuator/info","/actuator/metrics")
+                        .requestMatchers(ConfigConstants.ACTUATOR_HEALTH, ConfigConstants.ACTUATOR_INFO, ConfigConstants.ACTUATOR_METRIC)
                         .permitAll()
-                        .requestMatchers("/actuator/**")
+                        .requestMatchers(ConfigConstants.ACTUATOR_ALL)
                         .authenticated()
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider())
@@ -75,8 +76,8 @@ public class SecurityConfiguration {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:5173"));
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedOrigins(List.of(ConfigConstants.ALLOW_ORIGINS));
+        configuration.setAllowedMethods(List.of(ConfigConstants.GET, ConfigConstants.POST, ConfigConstants.PUT,  ConfigConstants.DELETE, ConfigConstants.OPTIONS));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
 
