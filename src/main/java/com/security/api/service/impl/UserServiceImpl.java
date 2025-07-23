@@ -288,7 +288,7 @@ public class UserServiceImpl implements UserService {
         userRepository.save(user);
     }
 
-    private User getCurrentUser() {
+    public User getCurrentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof UserDetailsImpl userDetails) {
             return userDetails.getUser();

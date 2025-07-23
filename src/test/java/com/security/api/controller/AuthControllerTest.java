@@ -1,6 +1,7 @@
 package com.security.api.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.security.api.entity.Group;
 import com.security.api.security.JWTUtil;
 import com.security.api.dtos.request.LoginUserRequest;
 import com.security.api.dtos.request.RegisterUserRequest;
@@ -11,8 +12,10 @@ import com.security.api.entity.User;
 import com.security.api.common.exception.DuplicateUserException;
 import com.security.api.security.JWTAuthFilter;
 import com.security.api.service.RoleService;
+import com.security.api.service.impl.GroupServiceImpl;
 import com.security.api.service.impl.UserServiceImpl;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -22,6 +25,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.net.URI;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,6 +45,8 @@ class AuthControllerTest {
     @MockitoBean
     UserServiceImpl userService;
     @MockitoBean
+    GroupServiceImpl groupService;
+    @MockitoBean
     JWTUtil jwtUtil;
     @MockitoBean
     RoleService roleService;
@@ -51,7 +57,7 @@ class AuthControllerTest {
 
     @Test
     public void shouldUserRegistered() throws Exception {
-        RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234",2L,"7875176765","Yash","Ameerpeth","Hyd");
+        RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234",2L,1L,"7878787878","Yash","Ameerpeth","Hyd");
 
         User user=new User(UUID.randomUUID(),"Test","demo","test@yash.com","Test@1232","7878787887","Yash Tech","Pune magarpatta","Pune",ApprovalStatus.APPROVED);
 
@@ -64,7 +70,7 @@ class AuthControllerTest {
 
     @Test
     public void shouldHandleDuplicateUserExceptionWhileRegister() throws Exception {
-        RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234",2L,"7875176765","Yash","Ameerpeth","Hyd");
+        RegisterUserRequest userDTO= new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234", 2L, 1L, "7878989898", "Yash", "Ameerpeth", "Hyd");
         //set up platform
         doThrow(new DuplicateUserException("User is already present with given mail id."))
                 .when(userService).registerUser(any(RegisterUserRequest.class));
@@ -140,5 +146,30 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$[0].name").value("ADMIN"))
                 .andExpect(jsonPath("$[1].name").value("USER"));
     }
+
+    @Test
+    void shouldReturnListOfGroups() throws Exception {
+         List<Group> sampleGroups= Arrays.asList(new Group(1L, "Admin","admin can add"), new Group(2L, "User","user can see"));
+        Mockito.when(groupService.getAllGroup()).thenReturn(sampleGroups);
+
+        mockMvc.perform(get("/api/v1/auth/getGroups"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size()").value(sampleGroups.size()))
+                .andExpect(jsonPath("$[0].name").value("Admin"));
+    }
+    @Test
+    void shouldReturnListOfRolesForGivenGroupId() throws Exception {
+        Long groupId = 1L;
+        List<Role> sampleRoles = Arrays.asList(new Role(1L, "READ","desc"), new Role(2L, "WRITE","desc"));
+
+        Mockito.when(roleService.getRolesByGroupId(groupId)).thenReturn(sampleRoles);
+
+        mockMvc.perform(get("/api/v1/auth/groups/{groupId}/roles", groupId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size()").value(sampleRoles.size()))
+                .andExpect(jsonPath("$[0].name").value("READ"));
+    }
+
+
 
 }

@@ -56,19 +56,15 @@ class UserControllerTest {
 
     @Test
     void Handle_saveUser() throws Exception {
-        RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234", 2L, "7875176765", "TechVerse Inc.", "Ameerpeth", "Hyd");
-//        User mockUser = new User(UUID.randomUUID(), "Test",
-//                "demo",
-//                "test@yash.com",
-//                "Test@1234",
-//                "7875176765",
-//                "TechVerse Inc.",
-//                "Ameerpeth",
-//                "Hyd",
-//                2L, ApprovalStatus.PENDING
-//        );
+        RegisterUserRequest userDTO = new RegisterUserRequest(
+                "Test", "demo", "test@yash.com", "Test@1234",
+                2L, 3L, "8787878787", "TechVerse Inc.", "Ameerpeth", "Hyd");
 
-        User mockUser=new User(UUID.randomUUID(),"Test","demo","test@yash.com","Test@1232","7878787887","Yash Tech","Pune magarpatta","Pune",ApprovalStatus.PENDING);
+        User mockUser = new User(
+                UUID.randomUUID(), "Test", "demo", "test@yash.com",
+                "Test@1232", "7878787887", "Yash Tech",
+                "Pune magarpatta", "Pune", ApprovalStatus.PENDING
+        );
 
         when(userService.registerUser(any(RegisterUserRequest.class))).thenReturn(mockUser);
 
@@ -77,7 +73,9 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(userDTO)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.email").value("test@yash.com"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("User saved successfully!"))
+                .andExpect(jsonPath("$.data").doesNotExist()); // ✅ No user data is returned
     }
 
     @Test
@@ -114,13 +112,11 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.length()").value(users.size()));
     }
 
-
     @Test
     void Handle_updateUser() throws Exception {
         UUID userId = UUID.randomUUID();
-        RegisterUserRequest userDTO = new RegisterUserRequest("Test", "demo", "test@yash.com", "Test@1234", 2L, "7875176765", "TechVerse Inc.", "Ameerpeth", "Hyd");
 
-        UserRequest updateRequest=new UserRequest(
+        UserRequest updateRequest = new UserRequest(
                 "Alice",
                 "Johnson",
                 "test@yash.com",
@@ -131,16 +127,13 @@ class UserControllerTest {
                 "Pune",
                 ApprovalStatus.APPROVED
         );
-        User updateUserResponse = new User(userId, "Alice",
-                "Johnson",
-                "test@yash.com",
-                "Secure@123",
-                "+91-9876543210",
-                "TechVerse Inc.",
-                "42 Galaxy Avenue",
-                "Pune",
-                ApprovalStatus.APPROVED
+
+        User updateUserResponse = new User(
+                userId, "Alice", "Johnson", "test@yash.com",
+                "Secure@123", "+91-9876543210", "TechVerse Inc.",
+                "42 Galaxy Avenue", "Pune", ApprovalStatus.APPROVED
         );
+
         when(userService.updateUser(eq(userId), eq(updateRequest))).thenReturn(updateUserResponse);
 
         mockMvc.perform(put("/api/v1/user/update/{id}", userId)
@@ -148,8 +141,11 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("test@yash.com"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("User updated successfully!"))
+                .andExpect(jsonPath("$.data").doesNotExist()); // 👈 because data is null
     }
+
 
     @Test
     public void Handle_GetById() throws Exception {
@@ -183,8 +179,12 @@ class UserControllerTest {
 
         mockMvc.perform(delete("/api/v1/user/delete/{id}", userId)
                         .header("Authorization", adminToken))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("User deleted successfully!"))
+                .andExpect(jsonPath("$.data").doesNotExist());
     }
+
     @Test
     void shouldThrowAccessDeniedExceptionOnDeleteUser() throws Exception {
         UUID userId = UUID.randomUUID();

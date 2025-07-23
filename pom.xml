@@ -159,6 +159,7 @@
 						<exclude>com/security/api/SpringSecurityApplication.class</exclude>
 						<exclude>com/security/api/security/**</exclude>
 						<exclude>com/security/api/common/audit/**</exclude>
+						<exclude>com/security/api/common/constants/**</exclude>
 					</excludes>
 				</configuration>
 				<executions>

@@ -48,37 +48,41 @@ class RoleControllerTest {
 
     @MockitoBean
     private Role mockRole;
-
     @BeforeEach
     void setUp() {
-        mockRole = new Role(1L, "ADMIN", "Admin can add"); // or use builder if available
+        mockRole = new Role(1L, "ADMIN", "Admin can add");
     }
 
     @Test
     void shouldCreateRole() throws Exception {
-        RoleRequest request = new RoleRequest("ADMIN", "admin can add");
-
-        given(roleService.createRole(any())).willReturn(mockRole);
+        RoleRequest request = new RoleRequest("ADMIN", "admin can add", 2L);
+        given(roleService.createRole(any(RoleRequest.class))).willReturn(mockRole);
 
         mockMvc.perform(post("/api/v1/role/save")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.name").value("ADMIN"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Role saved successfully!"))
+                .andExpect(jsonPath("$.data").doesNotExist());
     }
+
     @Test
     void shouldUpdateRole() throws Exception {
-        RoleRequest request = new RoleRequest("MANAGER","Manager can add");
+        RoleRequest request = new RoleRequest("MANAGER", "Manager can add", 3L);
 
-        Role updatedRole = new Role(1L, "USER","User can not add");
+        Role updatedRole = new Role(1L, "USER", "User can not add"); // ✔️ Define the object
+
+        // Mocking the service method to return updatedRole
         given(roleService.updateRole(eq(1L), any())).willReturn(updatedRole);
 
-        mockMvc.perform(MockMvcRequestBuilders.put("/api/v1/role/update/1")
+        mockMvc.perform(put("/api/v1/role/update/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("USER"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Role updated successfully!"))
+                .andExpect(jsonPath("$.data").doesNotExist()); // Correct assertion for Void response
     }
 
     @Test
@@ -108,7 +112,11 @@ class RoleControllerTest {
         doNothing().when(roleService).deleteRole(1L);
 
         mockMvc.perform(delete("/api/v1/role/delete/1"))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk()) // ✅ Match controller's return status
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Role deleted successfully!"))
+                .andExpect(jsonPath("$.data").doesNotExist()); // Because ApiResponse<Void> returns null data
     }
+
 }
 
