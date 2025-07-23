@@ -1,5 +1,6 @@
 package com.security.api.security;
 
+import com.security.api.common.constants.SecurityPackageConstant;
 import com.security.api.entity.Role;
 import com.security.api.entity.User;
 import com.security.api.repository.RoleRepository;
@@ -20,11 +21,11 @@ public class UserDetailServiceImpl implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
+                .orElseThrow(() -> new UsernameNotFoundException(SecurityPackageConstant.USER_EXCEPTION + email));
 
         String roleName = roleRepository.findById(user.getRole().getId())
                 .map(Role::getName)
-                .orElseThrow(() -> new RuntimeException("Role not found with id: " + user.getRole().getId()));
+                .orElseThrow(() -> new RuntimeException(SecurityPackageConstant.ROLE_EXCEPTION + user.getRole().getId()));
 
         return new UserDetailsImpl(user, roleName);
     }

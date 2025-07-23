@@ -13,6 +13,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.security.api.common.constants.SecurityPackageConstant;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -31,9 +32,9 @@ public class JWTAuthFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
 			throws ServletException, IOException {
 
-		String authHeader = request.getHeader("Authorization");
+		String authHeader = request.getHeader(SecurityPackageConstant.AUTH_HEADER);
 
-		if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+		if (authHeader == null || !authHeader.startsWith(SecurityPackageConstant.AUTH_HEADER_STARTWITH)) {
 			filterChain.doFilter(request, response);
 			return;
 		}
@@ -44,13 +45,13 @@ public class JWTAuthFilter extends OncePerRequestFilter {
 			username = jwtService.extractUsername(token);
 		} catch (ExpiredJwtException e) {
 			response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-			response.setContentType("application/json");
-			response.getWriter().write("{\"error\": \"Token has expired\"}");
+			response.setContentType(SecurityPackageConstant.CONTENT_TYPE);
+			response.getWriter().write(SecurityPackageConstant.GET_WRITER_STRING);
 			return;
 		} catch (MalformedJwtException | SignatureException | IllegalArgumentException e) {
 			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.setContentType("application/json");
-			response.getWriter().write("{\"error\": \"Invalid JWT token\"}");
+			response.setContentType(SecurityPackageConstant.CONTENT_TYPE);
+			response.getWriter().write(SecurityPackageConstant.GET_WRITER_INVALID_TOKEN_STRING);
 			return;
 		}
 //		String username = jwtService.extractUsername(token);
