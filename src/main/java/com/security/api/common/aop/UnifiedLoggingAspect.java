@@ -8,6 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.security.api.common.constants.AOPConstants;
+
 import java.util.Arrays;
 
 @Aspect
@@ -62,7 +64,7 @@ public class UnifiedLoggingAspect {
         if (result == null) return null;
 
         String resultStr = result.toString();
-        resultStr = resultStr.replaceAll("(?i)(\"?password\"?\\s*[:=]\\s*)(\"[^\"']*\"|'[^\"']*'|[^,\\s]*)", "$1\"**\"");
+        resultStr = resultStr.replaceAll(AOPConstants.DATA_SANITIZE_REGEX1, AOPConstants.DATA_SANITIZE_REGEX2);
         return resultStr;
     }
 

@@ -1,5 +1,6 @@
 package com.security.api.security;
 
+import com.security.api.common.constants.SecurityPackageConstant;
 import com.security.api.entity.User;
 import com.security.api.repository.RoleRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +16,7 @@ public class UserDetailsImpl extends User implements UserDetails {
     @Autowired
     private RoleRepository roleRepository;
 
-    private String roleName = "USER";
+    private String roleName = SecurityPackageConstant.ROLE_NAME;
     private User user = new User();
 
     public UserDetailsImpl(User user, String roleName) {

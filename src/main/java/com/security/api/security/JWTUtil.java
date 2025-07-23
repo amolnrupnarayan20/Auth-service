@@ -12,6 +12,8 @@ import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import com.security.api.common.constants.SecurityPackageConstant;
+
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -40,7 +42,7 @@ public class JWTUtil {
 
         return Jwts.builder()
                 .setSubject(username)
-                .claim("role", role)
+                .claim(SecurityPackageConstant.ROLE, role)
                 .setIssuedAt(issuedAt)
                 .setExpiration(expiresAt)
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
@@ -80,7 +82,7 @@ public class JWTUtil {
 
     // Extract role from token
     public String extractRole(String token) {
-        return extractClaim(token, claims -> claims.get("role", String.class));
+        return extractClaim(token, claims -> claims.get(SecurityPackageConstant.ROLE, String.class));
     }
 
     // Internal: Get claims from token
