@@ -28,6 +28,8 @@ public final class ServiceConstants {
     public static final String ROLE_NOT_FOUND_CANNOT_DELETE = "Cannot delete. Role not found with ID: ";
     public static final String ROLE_NOT_FOUND_FOR_USER = "Cannot delete. Role not found with ID: ";
     public static final String ROLE_INVALID = "Invalid role ID";
+    public static final String ROLE_NO_ROLE = "NO_ROLE";
+    public static final String ROLE_ALREADY_EXISTS_FOR_GROUP = "Role name '%s' is already in use for this group.";
 
     //For Group
     public static final String GROUP_ALREADY_PRESENT = "Group is already present";

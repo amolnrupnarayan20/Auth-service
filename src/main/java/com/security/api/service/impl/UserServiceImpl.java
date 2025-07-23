@@ -302,7 +302,7 @@ public class UserServiceImpl implements UserService {
         String currentRole = auth.getAuthorities().stream()
                 .findFirst()
                 .map(GrantedAuthority::getAuthority)
-                .orElse("NO_ROLE");
+                .orElse(ServiceConstants.ROLE_NO_ROLE);
         return currentRole;
     }
 
